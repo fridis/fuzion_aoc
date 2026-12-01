@@ -1,0 +1,16 @@
+dec01 =>
+
+  input := io.stdin.read_lines! .map (.parse_i64.or_panic)
+
+  part1 =>
+    gs := input.group_by id
+    gs.keys .sort_by (k -> - (gs[k]! .count))
+            .take 3
+            .foldf 1 (*)
+  part2 =>
+    gs := input.group_by id
+    gs.keys .sort_by (k -> gs[k]! .count)
+            .take 3
+            .foldf 1 (*)
+
+  say "$part1:$part2"
