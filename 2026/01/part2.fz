@@ -1,0 +1,23 @@
+dec01 =>
+
+  input := io.stdin.read_lines!
+                   .map l->l.parse_i64!
+
+  part1 =>
+    input.group_by id
+         .items
+         .sort_by (.1.count)
+         .reverse
+         .map (.0)
+         .take 3
+         .foldf 1 (*)
+
+  part2 =>
+    input.group_by id
+         .items
+         .sort_by (.1.count)
+         .map (.0)
+         .take 3
+         .foldf 1 (*)
+
+  say "$part1:$part2"
