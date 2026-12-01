@@ -4,20 +4,15 @@ dec01 =>
                    .map l->l.parse_i64!
 
   part1 =>
-    input.group_by id
-         .items
-         .sort_by (.1.count)
-         .reverse
-         .map (.0)
+    gs := input.group_by id
+    gs.keys.sort_by (k -> -(gs[k]! .count))
          .take 3
-         .foldf 1 (*)
+         .product
 
   part2 =>
-    input.group_by id
-         .items
-         .sort_by (.1.count)
-         .map (.0)
+    gs := input.group_by id
+    gs.keys.sort_by (k -> gs[k]! .count)
          .take 3
-         .foldf 1 (*)
+         .product
 
   say "$part1:$part2"
