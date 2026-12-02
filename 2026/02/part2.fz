@@ -1,0 +1,25 @@
+dec02 =>
+
+  input := io.stdin.read_string! .trim.codepoints
+
+  part1 =>
+    waypoint(at) => "roygbv".codepoints[at % 6]
+    input.foldf 0 e,c->
+      ((e+1)..).filter (s -> waypoint s = c)
+               .first!
+
+  part2 =>
+    input2 := input.map (k -> "rvbgyo".find k !)
+    say input2
+    cnts2 := (0..6).map (i -> input2.count =i)
+    say cnts2
+#    gs := input.group_by id
+
+#    cnts := input.group_by id
+#         .items
+#         .map (||> k,v -> ("roygbv".find k ! , v.count))
+#    cnts
+#    cnts2[0]*6 + cnts2[5]*6 + cnts2[4]*6 + cnts2[3]*6 + cnts2[2]*6 + cnts2[1]*6 - (cnts2.reverse.drop_while =0 .count =0) - 1
+    cnts2[0]*6 + cnts2[5]*6 + cnts2[4]*6 + cnts2[3]*6 + cnts2[2]*6 + cnts2[1]*6 -  (cnts2.reverse.drop_while =0 .count) + 1
+
+  say "$part1:$part2"
