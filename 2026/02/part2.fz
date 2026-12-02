@@ -1,0 +1,17 @@
+dec02 =>
+
+  input := io.stdin.read_string! .trim.utf8
+
+  part1 =>
+    input.foldf 0 e,c->
+      ((e+1)..).filter (s -> "roygbv".utf8[s % 6] = c)
+               .first!
+
+  part2 =>
+    # counts sorted by shortest distance first
+    cnts := (0..5).map (i -> input.count ="oygbvr".utf8[i])
+    (6*cnts.sum                    # repeated instructions give a distance of 6
+     - cnts.scan1 (+) .count !=0   # every new instruction gives only 5, one less
+     + 1)                          # except the very first
+
+  say "$part1:$part2"
