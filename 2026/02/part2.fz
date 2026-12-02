@@ -10,10 +10,12 @@ dec02 =>
                  .first!
 
   part2 =>
-    # counts sorted by shortest distance first
-    wp_cnts := (0..5).map (i -> input.count ="oygbvr".utf8[i])
-    (6*wp_cnts.sum                  # repeated waypoints add 6 steps
-     - wp_cnts.scan1 (+) .count !=0 # new ones add only 5, one less
-     + 1)                           # except the very first
+    # active_wps, i.e., exclude shortest with zero count
+    active_wps => "oygbvr".utf8
+                          .drop_while (wp -> input.filter =wp .is_empty)
+                          .count
+    (6*input.count        # repeated waypoints add 6 steps
+     - active_wps         # new ones add only 5, one less
+     + 1)                 # except the very first
 
   say "$part1:$part2"
