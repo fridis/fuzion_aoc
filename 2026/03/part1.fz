@@ -1,0 +1,21 @@
+dec03 =>
+
+  input := io.stdin.read_lines! .map (l -> l.codepoints.map ="#" .as_array) .as_array
+  w => input.length
+  a := array2 w w y,x->input[y][x]
+  i(y,x) => 0<=y<w && 0<=x<w && input[y][x]
+
+  part1 =>
+    a.index_pairs.map ||>y,x->
+       if i y x then
+         (1..w-1-(max x y)).count s->
+           (i y   x+s &&
+            i y+s x   &&
+            i y+s x+s    )
+       else
+         0
+     .sum
+
+  part2 =>
+
+  say "$part1:$part2"
