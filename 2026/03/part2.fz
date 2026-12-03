@@ -3,35 +3,25 @@ dec03 =>
   input := io.stdin.read_lines! .map (l -> l.codepoints.map ="#" .as_array) .as_array
   w => input.length
   a := array2 w w y,x->input[y][x]
-  i(y,x) => 0<=y<w && 0<=x<w && input[y][x]
+  i(y,x) => 0 <= y < w && 0 <= x < w && input[y][x]
 
   part1 =>
-    a.index_pairs.map ||>y,x->
-       if input[y][x] then
-         (1..w-1-(max x y)).count s->
-           (input[y  ][x+s] &&
-            input[y+s][x  ] &&
-            input[y+s][x+s]    )
-       else
-         0
-     .sum
+    a.index_pairs.filter ||>i
+                 .sum ||>y,x->
+                    (1 .. w-1-max y x).count s->
+                      (i y   x+s &&
+                       i y+s x   &&
+                       i y+s x+s    )
 
   part2 =>
-    a.index_pairs.map ||>y,x->
-       if i y x then
-         (1..w-1).foldf 0 e,s->
-           e + (0..(s-1)).count r->
-           /*
-             say "$x $y $s $r: "
-             say <| "$(y+r  ) $(x+s-r) $(i y+r   x+s-r)"
-             say <| "$(y+s-r) $(x-r) $(i y+s-r x-r)"
-             say <| "$(y+s  ) $(x+s-2*r) $(i y+s   x+s-2*r)"
-             */
-             (i y+r   x+s-r   &&
-              i y+s-r x-r     &&
-              i y+s   x+s-2*r    )
-       else
-         0
-     .sum
+    a.index_pairs.filter ||>i
+                 .sum ||>y,x->
+                    (1 .. w-1).sum s->
+                                (0..(s-1)).count r->
+                                  (i y+r   x+s-r   &&
+                                   i y+s-r x-r     &&
+                                   i y+s   x+s-2*r    )
+
+  Sequence.sum(f T -> N : numeric) => map f .sum
 
   say "$part1:$part2"
