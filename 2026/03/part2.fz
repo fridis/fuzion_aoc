@@ -1,7 +1,7 @@
 dec03 =>
 
-  input := io.stdin.read_lines! .map (l -> l.codepoints.map ="#" .as_array) .as_array
-  w => input.length
+  input := io.stdin.read_lines! .map (.codepoints.map ="#" .force) .force
+  w => input.count
   a := array2 w w y,x->input[y][x]
   i(y,x) => 0 <= y < w && 0 <= x < w && input[y][x]
 
