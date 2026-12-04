@@ -22,6 +22,6 @@ dec04 =>
          .sum
 
   part2 =>
-    solve <| input.fold1 (++)
+    solve <| input.fold1 (++) .force
 
   say "$part1:$part2"
