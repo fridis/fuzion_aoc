@@ -2,30 +2,31 @@ dec04 =>
 
   input := io.stdin.read_lines! .map (.codepoints.force)
 
+  Sequence.first_match(f T->bool) => filter f .first
+
   part1 =>
     input.flat_map l->
-           (1..).filter s->
+           (1..).first_match s->
                   (0..s-1) ∀ o->
                     l.indexed.map ||>i,e->if i%s=o then e else "?"
                      .filter !="?"
                      .unique
                      .count < 2
-                .first
          .sum
 
   part2 =>
-    l := input.foldf (Sequence codepoint) [] (++)
-    (1..l.count).filter s->
+    l := input.fold1 (++)
+    (1..l.count).first_match s->
                   (0..s-1) ∀ o->
-                    panic.try ()->
+                    fail : flow.exception_tag is
+                    flow.exception fail .try ()->
                            _ := l.indexed
                                  .filter (ie -> ie.0%s=o)
                                  .map (.1)
                                  .foldf "?" r,e->
                                    if      e="?" || e=r then r
                                    else if r="?"        then e
-                                                        else panic ""
+                                   else (flow.exception fail).env.cause (error "")
                          .or_outcome??
-                .first
 
   say "$part1:$part2"
