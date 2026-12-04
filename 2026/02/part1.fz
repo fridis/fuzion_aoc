@@ -5,10 +5,7 @@ dec02 =>
   part1 =>
     waypoints := "roygbv".codepoints.cycle
     input.foldf 0 e,c->
-      say "$e $c"
-      r := e + 1 + ((e+1).. .take_while s->waypoints[s]!=c .count)
-      say "$e $c -> $r"
-      r
+      e + 1 + ((e+1).. .take_while s->waypoints[s]!=c .count)
 
   part2 =>
 
