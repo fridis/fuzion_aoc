@@ -8,7 +8,7 @@ dec04 =>
     input.flat_map l->
            (1..).first_match s->
                   (0..s-1) ∀ o->
-                    l.indexed.map ||>i,e->if i%s=o then e else "?"
+                    l.indexed.map ||>(i,e -> i%s = o ? e : "?")
                      .filter !="?"
                      .unique
                      .count < 2
@@ -16,17 +16,16 @@ dec04 =>
 
   part2 =>
     l := input.fold1 (++)
-    (1..l.count).first_match s->
-                  (0..s-1) ∀ o->
-                    fail : flow.exception_tag is
-                    flow.exception fail .try ()->
-                           _ := l.indexed
-                                 .filter (ie -> ie.0%s=o)
-                                 .map (.1)
-                                 .foldf "?" r,e->
-                                   if      e="?" || e=r then r
-                                   else if r="?"        then e
-                                   else (flow.exception fail).env.cause (error "")
-                         .or_outcome??
+    (1..).first_match s->
+      (0..s-1) ∀ o->
+        fail : flow.exception_tag is
+        flow.exception fail
+          .try ()->
+             _ := l.indexed.flat_map ||>(i,e -> (i%s = o).as_option e)
+                   .foldf "?" r,e->
+                     if      e="?" || e=r then r
+                     else if r="?"        then e
+                     else (flow.exception fail).env.cause (error "")
+          .or_outcome??
 
   say "$part1:$part2"
