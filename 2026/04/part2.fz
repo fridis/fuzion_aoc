@@ -4,18 +4,7 @@ dec04 =>
 
   Sequence.first_match(f T->bool) => filter f .first
 
-  part1 =>
-    input.flat_map l->
-           (1..).first_match s->
-                  (0..s-1) ∀ o->
-                    l.indexed.map ||>(i,e -> i%s = o ? e : "?")
-                     .filter !="?"
-                     .unique
-                     .count < 2
-         .sum
-
-  part2 =>
-    l := input.fold1 (++)
+  solve(l) =>
     (1..).first_match s->
       (0..s-1) ∀ o->
         fail : flow.exception_tag is
@@ -27,5 +16,12 @@ dec04 =>
                      else if r="?"        then e
                      else (flow.exception fail).env.cause (error "")
           .or_outcome??
+
+  part1 =>
+    input.flat_map solve
+         .sum
+
+  part2 =>
+    solve <| input.fold1 (++)
 
   say "$part1:$part2"
