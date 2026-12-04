@@ -1,0 +1,31 @@
+dec04 =>
+
+  input := io.stdin.read_lines! .map (.codepoints.force)
+
+  part1 =>
+    input.flat_map l->
+           (1..).filter s->
+                  (0..s-1) ∀ o->
+                    l.indexed.map ||>i,e->if i%s=o then e else "?"
+                     .filter !="?"
+                     .unique
+                     .count < 2
+                .first
+         .sum
+
+  part2 =>
+    l := input.foldf (Sequence codepoint) [] (++)
+    (1..l.count).filter s->
+                  (0..s-1) ∀ o->
+                    panic.try ()->
+                           _ := l.indexed
+                                 .filter (ie -> ie.0%s=o)
+                                 .map (.1)
+                                 .foldf "?" r,e->
+                                   if      e="?" || e=r then r
+                                   else if r="?"        then e
+                                                        else panic ""
+                         .or_outcome??
+                .first
+
+  say "$part1:$part2"
