@@ -14,26 +14,18 @@ dec04 =>
                                    else panic "unknown button [$button]"
 
   part1 =>
-    lm : mutate is
-    lm ! ()->
-      found := container.Dynamic_Array lm i64 .empty
-      found.add 0
-      for _ in 1..3 do
-        found.as_list.combine input process
-                     .for_each new->
-                       if ! found.contains new then
-                         found.add new
-      else
-        found.as_list.sum
+    (1..3).foldf (container.ps_set i64 .new [0]) found,_->
+            found.as_list.combine input process
+                         .reduce found (f,n -> f.add n)
+          .sum
 
   part2 =>
-    for found := container.ps_set i64 .new [0], nf
-        old_count := found.count
-    do
-      nf := found.as_list.combine input process
-                         .filter (new -> 0 <= new <= 9999 && ! found.contains new)
+    (1..).scan (container.ps_set i64 .new [0]) found,nn->
+            found.as_list.combine input process
+                         .filter (n -> 0 <= n <= 9999)
                          .reduce found (f,n -> f.add n)
-    until old_count = nf.count then
-      found.as_list.sum
+         .pairwise
+         .filter ||>(p,n -> p.count = n.count)
+         .first! .0.sum
 
   say "$part1:$part2"
