@@ -27,16 +27,13 @@ dec04 =>
         found.as_list.sum
 
   part2 =>
-    lm : mutate is
-    lm ! ()->
-      found := container.Dynamic_Array lm i64 .empty
-      found.add 0
-      for old_count := found.length do
-        found.as_list.combine input process
-                     .for_each new->
-                       if 0 <= new <= 9999 && ! found.contains new then
-                         found.add new
-      until old_count = found.length then
-        found.as_list.sum
+    for found := container.ps_set i64 .new [0], nf
+        old_count := found.count
+    do
+      nf := found.as_list.combine input process
+                         .filter (new -> 0 <= new <= 9999 && ! found.contains new)
+                         .reduce found (f,n -> f.add n)
+    until old_count = nf.count then
+      found.as_list.sum
 
   say "$part1:$part2"
