@@ -1,0 +1,31 @@
+dec04 =>
+
+  input := io.stdin.read_string! .split_if (c -> "[] \n".find c ??) .force
+
+  process(n, button) =>
+    if      button.starts_with "*" then n * button.substring 1 .parse_i64!
+    else if button.starts_with "/" then n / button.substring 1 .parse_i64!
+    else if button.contains "->"   then a := button.substring 0 1
+                                        b := button.substring 3 4
+                                        ($n).replace a b .parse_i64!
+    else if button = "oct"         then n.oct.parse_i64!
+    else if button = "bksp"        then n / 10
+    else if "0" <= button <= "9"   then 10*n + button.parse_i64!
+                                   else panic "unknown button [$button]"
+
+  part1 =>
+    lm : mutate is
+    lm ! ()->
+      found := container.Dynamic_Array lm i64 .empty
+      found.add 0
+      for _ in 1..3 do
+        found.as_list.combine input process
+                     .for_each new->
+                       if ! found.contains new then
+                         found.add new
+      else
+        found.as_list.sum
+
+  part2 =>
+
+  say "$part1:$part2"
