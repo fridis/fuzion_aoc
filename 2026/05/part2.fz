@@ -15,17 +15,16 @@ dec04 =>
 
   part1 =>
     (1..3).foldf (container.ps_set i64 .new [0]) found,_->
-            found.as_list.combine input process
-                         .reduce found (f,n -> f.add n)
+            found.combine input process
+                 .reduce found (f,n -> f.add n)
           .sum
 
   part2 =>
-    (1..).scan (container.ps_set i64 .new [0]) found,nn->
-            found.as_list.combine input process
-                         .filter (n -> 0 <= n <= 9999)
-                         .reduce found (f,n -> f.add n)
-         .pairwise
-         .filter ||>(p,n -> p.count = n.count)
-         .first! .0.sum
+    (1..).reduce (container.ps_set i64 .new [0]) found,_->
+            r := found.combine input process
+                      .filter (n -> 0 <= n <= 9999)
+                      .reduce found (f,n -> f.add n)
+            r = found ? abort r : r
+         .sum
 
   say "$part1:$part2"
