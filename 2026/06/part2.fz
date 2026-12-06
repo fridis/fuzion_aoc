@@ -24,12 +24,11 @@ dec05 =>
       a := lm.env.new_array2 w w (option i64 nil)
       edges := input.group_by (.0)
       a.index_pairs.for_each ||>x,y->
-        neighbor(nx,ny) => (0 <= nx < w && 0 <= ny < w).as_option a[nx,ny] .flat_map id
-        neighbors := [(-1,0),(0,-1),(+1,0),(0,+1)].flat_map (||>dx,dy -> neighbor x+dx y+dy) .force
         a[x,y] := vertices.filter (v ->
                             (!used[v] &&
                              (edges[v]! .count) = [0<x<w-1, 0<y<w-1].count id + 2 &&
-                             (neighbors ∀ (n -> (edges[v]! .filter (e -> e.1=n)).first??))))
+                             (((x>0).as_option a[x-1,y] ++
+                               (y>0).as_option a[x,y-1]    ) ∀ n -> edges[v]! ∃ e->e.1=n)))
                           .first!
         used[a[x,y]!] := true
 
