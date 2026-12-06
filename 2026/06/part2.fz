@@ -20,17 +20,16 @@ dec05 =>
     w := (1..).filter n->n*n=vertices.count .first.or_else (panic "size is not square")
     lm : mutate is
     lm ! ()->
-      used := lm.env.new_array (vertices.max! + 1) _->false
       a := lm.env.new_array2 w w (option i64 nil)
       edges := input.group_by (.0)
-      a.index_pairs.for_each ||>x,y->
-        a[x,y] := vertices.filter (v ->
-                            (!used[v] &&
-                             (edges[v]! .count) = [0<x<w-1, 0<y<w-1].count id + 2 &&
+      _ := a.index_pairs.foldf (container.Set i64) (container.ps_set i64 .empty) u,xy->xy||>x,y->
+        a[x,y] := vertices.filter v->
+                            (!u.contains v &&
+                             (edges[v]!).count = [0<x<w-1, 0<y<w-1].count id + 2 &&
                              (((x>0).as_option a[x-1,y] ++
-                               (y>0).as_option a[x,y-1]    ) ∀ n -> edges[v]! ∃ e->e.1=n)))
+                               (y>0).as_option a[x,y-1]    ) ∀ n -> edges[v]! ∃ e->e.1=n))
                           .first!
-        used[a[x,y]!] := true
+        u.add a[x,y]!
 
       chck := w=3 ? (7,    [(1,(11,20)),(2,(10,22)),(3,(12,20))])
                   : (2026, [(1,(47,30)),(2,(29,59)),(3,(56,35))]);
