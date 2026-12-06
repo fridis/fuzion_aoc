@@ -20,24 +20,26 @@ dec05 =>
     w := (1..).filter n->n*n=vertices.count .first.or_else (panic "size is not square")
     lm : mutate is
     lm ! ()->
-      a := lm.env.new_array2 w w (option i64 nil)
+      aaa := lm.env.new_array2 w w (option i64 nil)
       edges := input.group_by (.0)
-      _ := a.index_pairs.foldf (container.Set i64) (container.ps_set i64 .empty) u,xy->xy||>x,y->
-        a[x,y] := vertices.filter v->
-                            (!u.contains v &&
-                             (edges[v]!).count = [0<x<w-1, 0<y<w-1].count id + 2 &&
-                             (((x>0).as_option a[x-1,y] ++
-                               (y>0).as_option a[x,y-1]    ) ∀ n -> edges[v]! ∃ e->e.1=n))
-                          .first!
-        u.add a[x,y]!
+      uuu := aaa.index_pairs.foldf
+               (id (container.Set i64) (container.ps_set i64           .empty),
+                                        container.ps_map (i64,i64) i64 .empty ) u,xy->xy||>x,y->
+                 aaa[x,y] := vertices.filter v->
+                                     (!u.0.contains v &&
+                                      (edges[v]!).count = [0<x<w-1, 0<y<w-1].count id + 2 &&
+                                      (((x>0).as_option aaa[x-1,y] ++
+                                        (y>0).as_option aaa[x,y-1]    ) ∀ n -> edges[v]! ∃ e->e.1=n))
+                                   .first!
+                 (u.0.add aaa[x,y]!, u.1.put (x,y) aaa[x,y]!)
 
       chck := w=3 ? (7,    [(1,(11,20)),(2,(10,22)),(3,(12,20))])
                   : (2026, [(1,(47,30)),(2,(29,59)),(3,(56,35))]);
 
       [false, true].combine (0..3) flip,rot->
              pos0(n) =>
-               a.index_pairs.filter ||>x,y->
-                              n = ((1..rot).foldf (flip ? (y,x) : (x,y)) e,_->e||>xx,yy->(yy, w-1-xx) ||> a[])
+               aaa.index_pairs.filter ||>x,y->
+                              n = ((1..rot).foldf (flip ? (y,x) : (x,y)) e,_->e||>xx,yy->(yy, w-1-xx) |> uuu.1[])
                             .first!
              pos(n) =>
                t   := pos0 1
