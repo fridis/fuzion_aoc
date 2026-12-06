@@ -1,4 +1,4 @@
-dec05 =>
+dec06 =>
 
   input := io.stdin.read_lines!
              .flat_map (x -> (x.split "-" .as_tuple ||>

@@ -1,4 +1,4 @@
-dec05 =>
+dec06 =>
 
   input := io.stdin.read_lines! .flat_map (x -> (x.split "-" .as_tuple) ||> l,rr->rr.split "," .map r->(l.parse_i64!, r.parse_i64!))
                                 .flat_map ||>a,b->[(a,b),(b,a)]
@@ -8,10 +8,8 @@ dec05 =>
     say input
     v0 := input.map (.0) |> (container.ps_set i64 .new)
     r := 0.. .reduce (v0,input) vi,_->
-#          say "$(vi.0) EDGES $(vi.1)"
           i2 := vi.1.filter ||>(a,b -> vi.0.contains a && vi.0.contains b)
           edges := i2.group_by (.0)
-#          say "EDGES: $edges"
           if edges.is_empty
             abort vi
           else
