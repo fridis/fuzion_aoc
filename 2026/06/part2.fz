@@ -22,33 +22,21 @@ dec05 =>
     side := (1..).filter n->n*n=size .first.or_else (panic "$size is not square")
     lm : mutate is
     lm ! ()->
-      say "size is $size = $side*$side"
       used := lm.env.new_array (vertices.max! + 1) _->false
       a := lm.env.new_array2 side side (option i64 nil)
-#      say (array2 side side x,y->a[x,y])
       edges := input.group_by (.0)
-#      top_left_corner := edges.items.filter (i->i.1.count = 2 ) .map (.0) .first
-    # a[0,0] := top_left_corner
-#      say (array2 side side x,y->a[x,y])
       a.index_pairs.for_each ||>x,y->
         desired_grade := (0 < x < side-1 ? 2 : 1) +
                          (0 < y < side-1 ? 2 : 1);
         neighbor(nx,ny) =>
-          res := (0 <= nx < side && 0 <= ny < side).as_option a[nx,ny] .flat_map id
-#          say "$x,$y $nx $ny neighbor: $res"
-          res
+          (0 <= nx < side && 0 <= ny < side).as_option a[nx,ny] .flat_map id
         neighbors := [(-1,0),(0,-1),(+1,0),(0,+1)].flat_map (||>dx,dy -> neighbor x+dx y+dy) .force
-#        say "$(type_of neighbors) $neighbors"
         grade(v) => edges[v]! .count
         candidates  := vertices.filter (v -> !used[v] && grade v = desired_grade)
         candidates2 := candidates.filter (v -> neighbors ∀ (n -> (edges[v]! .filter (e -> e.1=n)).first??))
-        if !candidates2.first
-          say "set $x $y $desired_grade $neighbors $candidates $candidates2 TAKE: $(candidates2.first)"
         light := candidates2.first!
         a[x,y] := light
         used[light] := true
-#        say (array2 side side xx,yy->a[xx,yy])
-      say (array2 side side xx,yy->a[xx,yy])
 
       desired_position := side = 3 ? [(1,(11,20)),(2,(10,22)),(3,(12,20))]
                                    : [(1,(47,30)),(2,(29,59)),(3,(56,35))];
@@ -58,42 +46,29 @@ dec05 =>
       flips := [false, true]
       rots  := [0,1,2,3]
       res1 := lm.env.var (option String nil)
-      _ := flips.combine rots flip,rot->
-        aa := array2 side side x,y->
-          x0,y0 := flip ? (y,x) : (x,y)
-          x1,y1 := if      rot = 0 then (x0,y0)
-                   else if rot = 1 then (y0, side-1-x0)
-                   else if rot = 2 then (side-1-x0, side-1-y0)
-                   else if rot = 3 then (side-1-y0, x0)
-                                   else panic "rot $rot"
-          a[x1,y1]
+      flips.combine rots flip,rot->
+             aa := array2 side side x,y->
+               x0,y0 := flip ? (y,x) : (x,y)
+               x1,y1 := if      rot = 0 then (x0,y0)
+                        else if rot = 1 then (y0, side-1-x0)
+                        else if rot = 2 then (side-1-x0, side-1-y0)
+                        else if rot = 3 then (side-1-y0, x0)
+                                        else panic "rot $rot"
+               a[x1,y1]
 
-        t := aa.index_pairs.filter (||>x,y->aa[x,y]=1) .first!
-        ok := desired_position ∀ ||>n,p->
-          pos := aa.index_pairs.filter (||>x,y->aa[x,y]=n) .first!
-          pos2 := (pos.0 - t.0 + desired_position[0].1.0,
-                   pos.1 - t.1 + desired_position[0].1.1)
-          say "$p $pos2 $(p = pos2)"
-          p=pos2
-        if ok then
-          say "YEAH!"
-          pos := aa.index_pairs.filter (||>x,y->aa[x,y]=check_light) .first!
-          pos2 := (pos.0 - t.0 + desired_position[0].1.0,
-                   pos.1 - t.1 + desired_position[0].1.1)
-          say "YEAH!: $pos2"
-          res1 <- $pos2
-        else
-          say "boo"
-        0
-       .sum
+             t := aa.index_pairs.filter (||>x,y->aa[x,y]=1) .first!
+             ok := desired_position ∀ ||>n,p->
+               pos := aa.index_pairs.filter (||>x,y->aa[x,y]=n) .first!
+               pos2 := (pos.0 - t.0 + desired_position[0].1.0,
+                        pos.1 - t.1 + desired_position[0].1.1)
+               p=pos2
+             if ok then
+               pos := aa.index_pairs.filter (||>x,y->aa[x,y]=check_light) .first!
+               pos2 := (pos.0 - t.0 + desired_position[0].1.0,
+                        pos.1 - t.1 + desired_position[0].1.1)
+               res1 <- $pos2
+           .for_each ignore
 
-       # say desired_position
-        /*
-          if a[x1,y1] = 1 then
-            say "pos 1 is $((x1,y1)) desired $desired_position"
-        _ := aa
-        */
       res1.get
-
 
   say "$part1:$part2"
