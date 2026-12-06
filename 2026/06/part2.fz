@@ -3,10 +3,10 @@ dec05 =>
   input := io.stdin.read_lines! .flat_map (x -> (x.split "-" .as_tuple) ||> l,rr->rr.split "," .map r->(l.parse_i64!, r.parse_i64!))
                                 .flat_map ||>a,b->[(a,b),(b,a)]
                                 .force
+  vertices := input.map (.0) |> (container.ps_set i64 .new)
 
   part1 =>
-    v0 := input.map (.0) |> (container.ps_set i64 .new)
-    r := 0.. .reduce (v0,input) vi,_->
+    r := 0.. .reduce (vertices,input) vi,_->
           i2 := vi.1.filter ||>(a,b -> vi.0.contains a && vi.0.contains b)
           if i2.is_empty
             abort vi
@@ -17,58 +17,37 @@ dec05 =>
     r.0.first!
 
   part2 =>
-    vertices := input.map (.0) |> (container.ps_set i64 .new)
-    size := vertices.count
-    side := (1..).filter n->n*n=size .first.or_else (panic "$size is not square")
+    w := (1..).filter n->n*n=vertices.count .first.or_else (panic "size is not square")
     lm : mutate is
     lm ! ()->
       used := lm.env.new_array (vertices.max! + 1) _->false
-      a := lm.env.new_array2 side side (option i64 nil)
+      a := lm.env.new_array2 w w (option i64 nil)
       edges := input.group_by (.0)
       a.index_pairs.for_each ||>x,y->
-        desired_grade := (0 < x < side-1 ? 2 : 1) +
-                         (0 < y < side-1 ? 2 : 1);
-        neighbor(nx,ny) =>
-          (0 <= nx < side && 0 <= ny < side).as_option a[nx,ny] .flat_map id
+        neighbor(nx,ny) => (0 <= nx < w && 0 <= ny < w).as_option a[nx,ny] .flat_map id
         neighbors := [(-1,0),(0,-1),(+1,0),(0,+1)].flat_map (||>dx,dy -> neighbor x+dx y+dy) .force
-        grade(v) => edges[v]! .count
-        candidates  := vertices.filter (v -> !used[v] && grade v = desired_grade)
-        candidates2 := candidates.filter (v -> neighbors ∀ (n -> (edges[v]! .filter (e -> e.1=n)).first??))
-        light := candidates2.first!
-        a[x,y] := light
-        used[light] := true
+        a[x,y] := vertices.filter (v ->
+                            (!used[v] &&
+                             (edges[v]! .count) = [0<x<w-1, 0<y<w-1].count id + 2 &&
+                             (neighbors ∀ (n -> (edges[v]! .filter (e -> e.1=n)).first??))))
+                          .first!
+        used[a[x,y]!] := true
 
-      desired_position := side = 3 ? [(1,(11,20)),(2,(10,22)),(3,(12,20))]
-                                   : [(1,(47,30)),(2,(29,59)),(3,(56,35))];
+      chck := w=3 ? (7,    [(1,(11,20)),(2,(10,22)),(3,(12,20))])
+                  : (2026, [(1,(47,30)),(2,(29,59)),(3,(56,35))]);
 
-      check_light := side = 3 ? 7 : 2026
-
-      flips := [false, true]
-      rots  := [0,1,2,3]
-      res1 := lm.env.var (option String nil)
-      flips.combine rots flip,rot->
-             aa := array2 side side x,y->
-               x0,y0 := flip ? (y,x) : (x,y)
-               x1,y1 := if      rot = 0 then (x0,y0)
-                        else if rot = 1 then (y0, side-1-x0)
-                        else if rot = 2 then (side-1-x0, side-1-y0)
-                        else if rot = 3 then (side-1-y0, x0)
-                                        else panic "rot $rot"
-               a[x1,y1]
-
-             t := aa.index_pairs.filter (||>x,y->aa[x,y]=1) .first!
-             ok := desired_position ∀ ||>n,p->
-               pos := aa.index_pairs.filter (||>x,y->aa[x,y]=n) .first!
-               pos2 := (pos.0 - t.0 + desired_position[0].1.0,
-                        pos.1 - t.1 + desired_position[0].1.1)
-               p=pos2
-             if ok then
-               pos := aa.index_pairs.filter (||>x,y->aa[x,y]=check_light) .first!
-               pos2 := (pos.0 - t.0 + desired_position[0].1.0,
-                        pos.1 - t.1 + desired_position[0].1.1)
-               res1 <- $pos2
-           .for_each ignore
-
-      res1.get
+      [false, true].combine (0..3) flip,rot->
+             pos0(n) =>
+               a.index_pairs.filter ||>x,y->
+                              n = ((1..rot).foldf (flip ? (y,x) : (x,y)) e,_->e||>xx,yy->(yy, w-1-xx) ||> a[])
+                            .first!
+             pos(n) =>
+               t   := pos0 1
+               pos := pos0 n
+               (pos.0 - t.0 + chck.1[0].1.0,
+                pos.1 - t.1 + chck.1[0].1.1)
+             (chck.1 ∀ ||>(n,p -> p = pos n)).as_option $(pos chck.0)
+           .flat_map id
+           .first
 
   say "$part1:$part2"
