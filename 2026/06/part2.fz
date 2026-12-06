@@ -38,7 +38,7 @@ dec05 =>
 
       [false, true].combine (0..3) flip,rot->
              pos0(n) =>
-               aaa.index_pairs.filter ||>x,y->
+               uuu.1.keys.filter ||>x,y->
                               n = ((1..rot).foldf (flip ? (y,x) : (x,y)) e,_->e||>xx,yy->(yy, w-1-xx) |> uuu.1[])
                             .first!
              pos(n) =>
