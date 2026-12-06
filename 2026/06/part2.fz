@@ -1,9 +1,12 @@
 dec05 =>
 
-  input := io.stdin.read_lines! .flat_map (x -> (x.split "-" .as_tuple) ||> l,rr->rr.split "," .map r->(l.parse_i64!, r.parse_i64!))
-                                .flat_map ||>a,b->[(a,b),(b,a)]
-                                .force
-  vertices := input.map (.0) |> (container.ps_set i64 .new)
+  input := io.stdin.read_lines!
+             .flat_map (x -> (x.split "-" .as_tuple ||>
+                l,rr->rr.split "," .map r->(l.parse_i64!, r.parse_i64!)))
+             .flat_map ||>a,b->[(a,b),(b,a)]
+             .force
+  as_set(s) => container.ps_set i64 .new s
+  vertices := input.map (.0) |> as_set
 
   part1 =>
     r := 0.. .reduce (vertices,input) vi,_->
@@ -12,42 +15,43 @@ dec05 =>
             abort vi
           else
             edges := i2.group_by (.0)
-            v2 := vi.0.filter (v -> (edges[v]! .count) = 4) |> (container.ps_set i64 .new)
+            v2 := vi.0.filter (v -> (edges[v]! .count) = 4) |> as_set
             (v2,i2)
     r.0.first!
 
   part2 =>
-    w := (1..).filter n->n*n=vertices.count .first.or_else (panic "size is not square")
-    lm : mutate is
-    lm ! ()->
-      aaa := lm.env.new_array2 w w (option i64 nil)
-      edges := input.group_by (.0)
-      uuu := aaa.index_pairs.foldf
-               (id (container.Set i64) (container.ps_set i64           .empty),
-                                        container.ps_map (i64,i64) i64 .empty ) u,xy->xy||>x,y->
-                 aaa[x,y] := vertices.filter v->
-                                     (!u.0.contains v &&
-                                      (edges[v]!).count = [0<x<w-1, 0<y<w-1].count id + 2 &&
-                                      (((x>0).as_option aaa[x-1,y] ++
-                                        (y>0).as_option aaa[x,y-1]    ) ∀ n -> edges[v]! ∃ e->e.1=n))
-                                   .first!
-                 (u.0.add aaa[x,y]!, u.1.put (x,y) aaa[x,y]!)
+    sets(used container.Set i64, a container.ps_map (i64,i64) i64) is
+    w := (1..).filter n->n*n=vertices.count .first.or_else (panic "not sq")
+    edges := input.group_by (.0)
+    a := (0..w-1).combine (0..w-1) tuple
+           .foldf (sets (container.ps_set i64           .empty)
+                        (container.ps_map (i64,i64) i64 .empty)) u,xy->
+              xy||>x,y->
+                vv := vertices.filter v->
+                     (!u.used.contains v &&
+                      (edges[v]!).count = 2+[0<x<w-1, 0<y<w-1].count id &&
+                      (u.a[(x-1,y)] ++
+                       u.a[(x,y-1)]    ∀ n -> edges[v]! ∃ e->e.1=n))
+                  .first!
+                sets (u.used.add vv) (u.a.put (x,y) vv)
+           .a
 
-      chck := w=3 ? (7,    [(1,(11,20)),(2,(10,22)),(3,(12,20))])
-                  : (2026, [(1,(47,30)),(2,(29,59)),(3,(56,35))]);
+    chck := w=3 ? (7,    [(1,(11,20)),(2,(10,22)),(3,(12,20))])  # test data
+                : (2026, [(1,(47,30)),(2,(29,59)),(3,(56,35))])  # real data
 
-      [false, true].combine (0..3) flip,rot->
-             pos0(n) =>
-               uuu.1.keys.filter ||>x,y->
-                              n = ((1..rot).foldf (flip ? (y,x) : (x,y)) e,_->e||>xx,yy->(yy, w-1-xx) |> uuu.1[])
-                            .first!
-             pos(n) =>
-               t   := pos0 1
-               pos := pos0 n
-               (pos.0 - t.0 + chck.1[0].1.0,
-                pos.1 - t.1 + chck.1[0].1.1)
-             (chck.1 ∀ ||>(n,p -> p = pos n)).as_option $(pos chck.0)
-           .flat_map id
-           .first
+    [false, true].combine (0..3) flip,rot->
+           pos0(n) => a.keys.filter p->
+                         pf := flip ? (p.1,p.0) : p
+                         pr := (1..rot).foldf pf e,_->e||>x,y->(y, w-1-x)
+                         n = a[pr]
+                       .first!
+           pos(n) =>
+             t   := pos0 1
+             pos := pos0 n
+             (pos.0 - t.0 + chck.1[0].1.0,
+              pos.1 - t.1 + chck.1[0].1.1)
+           (chck.1 ∀ ||>(n,p -> p = pos n)).as_option $(pos chck.0)
+         .flat_map id
+         .first
 
   say "$part1:$part2"
