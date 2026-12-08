@@ -1,0 +1,59 @@
+dec07 =>
+
+  input := io.stdin.read_lines!
+             .map (.split " ")
+             .map l->
+               if      l[1]="is" && l[2]="at"      then equation [(1, l[0])] (v l[3])
+               else if l[1]="is" && l[3]="from"    then equation [(1, l[0]), (-1, l[4])] (v l[2])
+               else if l[1]="is" && l[2]="between" then equation [(2, l[0]), (-1, l[3]), (-1, l[5])] (val 0 0)
+                                                   else panic "cannot parse $l"
+
+  v(s) => s.split "," .map x->x.parse_i64! .as_tuple ||> val
+  val(x,y i64) is
+    public redef as_string String => "($x, $y)"
+    infix * (f i64) => val x*f y*f
+    infix / (f i64) => val x/f y/f
+    infix - (v val) => val x-v.x y-v.y
+    infix + (v val) => val x+v.x y+v.y
+
+  equation(s Sequence (i64, String), v val) is
+    factor(name) => s.filter (t->t.1=name) .map (.0) .first.or_else 0
+    infix + (e equation) =>
+      equation ((s++e.s).group_by (.1)
+                        .items
+                        .map ||>s1,e1->(e1.map (.0) .sum,s1)
+                        .filter (e1->e1.0!=0))
+               (v + e.v)
+    infix * (n i64) => equation (s.map ||>f,x->(f*n,x)) v*n
+    infix / (n i64) => equation (s.map ||>f,x->(f/n,x)) v/n
+    fixed shorten =>
+      f := s.foldf (gcd v.x v.y) e,t->(gcd e t.0)
+      f = 0 ? equation.this : equation.this / f
+
+  gcd(a,b I : integer) I =>
+    if b != 0 then gcd b (a % b)
+              else a
+
+  solve(s) =>
+    for eqs := input.as_array, new_eqs.as_array do
+      i := (0..).filter j->
+                  eqs[j].s.filter (term -> term.0!=0 && term.1=s)
+                          .first??
+                .first!
+      f := eqs[i]
+      new_eqs, res := f.s.filter (t->t.1!=s) .map (.1) .first.bind ban->
+          by := eqs.filter (eq->eq.s ∃ t->t.1=ban) .first!
+          ne => eqs.map e->
+            if e.s ∃ (t->t.1=ban)
+              (e*(by.factor ban) + by*(-e.factor ban)).shorten
+            else
+              e
+          (ne , "")
+        .or_else (eqs.take 0, $(f.v/f.s[0].0))
+    until new_eqs.is_empty then
+      res
+
+  part1 => solve "SHOVEL"
+  part2 => solve "X"
+
+  say "$part1:$part2"

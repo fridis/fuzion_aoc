@@ -1,0 +1,23 @@
+dec07 =>
+
+  input := io.stdin.read_lines!
+             .map (.split " ")
+             .map l->
+               (l[0], id Insn (if      l[1]="is" && l[2]="at"      then at <|| (l[3].split "," .map x->x.parse_i64! .as_tuple)
+                               else if l[1]="is" && l[3]="from"    then from l[4] <|| (l[2].split "," .map x->x.parse_i64! .as_tuple)
+                               else if l[1]="is" && l[2]="between" then between l[3] l[5]
+                                                                   else panic $l))
+
+  insns := input.group_by (.0)
+  ins(s) => (insns[s]!).first! .1
+  Insn ref                 is       pos() (i64,i64) => abstract
+  at(x,y)           : Insn is redef pos() (i64,i64) => (x,y)
+  from(loc, dx, dy) : Insn is redef pos() (i64,i64) => (ins loc).pos ||> x,y->(x+dx,y+dy)
+  between(l1, l2)   : Insn is redef pos() (i64,i64) => (ins l1).pos ||> x1,y1->
+                                                         (ins l2).pos ||> x2,y2->((x1+x2)/2,((y1+y2)/2))
+
+  part1 => ins "SHOVEL" .pos
+
+  part2 =>
+
+  say "$part1:$part2"
