@@ -17,6 +17,7 @@ dec07 =>
     infix + (v val) => val x+v.x y+v.y
 
   equation(s Sequence (i64, String), v val) is
+    factor(name) => s.filter (t->t.1=name) .map (.0) .first.or_else 0
     infix + (e equation) =>
       equation ((s++e.s).group_by (.1)
                         .items
@@ -40,24 +41,15 @@ dec07 =>
                           .first??
                 .first!
       f := eqs[i]
-      new_eqs, res := match f.s.filter (t->t.1!=s) .first.bind (.1)
-        ban String =>
-          by := eqs.indices.filter j->
-                             eqs[j].s.filter (t->t.1=ban) .first??
-                           .first!
-          (eqs.map e->
-            match e.s.filter (term->term.1=ban)
-                     .map (term -> term.0)
-                     .first
-              n i64 =>
-                ignore n
-                a := e      .s.filter (term -> term.1=ban) .first! .0
-                b := eqs[by].s.filter (term -> term.1=ban) .first! .0
-                (e*b+eqs[by]*(-a)).shorten
-              nil => e
-           , option String nil)
-        nil =>
-          (eqs.take 0, option $(f.v/f.s[0].0))
+      new_eqs, res := f.s.filter (t->t.1!=s) .map (.1) .first.bind ban->
+          by := eqs.filter (eq->eq.s ∃ t->t.1=ban) .first!
+          ne => eqs.map e->
+            if e.s ∃ (t->t.1=ban)
+              (e*(by.factor ban) + by*(-e.factor ban)).shorten
+            else
+              e
+          (ne , "")
+        .or_else (eqs.take 0, $(f.v/f.s[0].0))
     until new_eqs.is_empty then
       res
 
