@@ -1,0 +1,246 @@
+#dec07 =>
+
+  input := io.stdin.read_lines!
+             .map (.split " ")
+             .map l->
+               if      l[1]="is" && l[2]="at"      then equation [(1, l[0])] l[3].v
+               else if l[1]="is" && l[3]="from"    then equation [(1, l[0]), (-1, l[4])] l[2].v
+               else if l[1]="is" && l[2]="between" then equation [(2, l[0]), (-1, l[3]), (-1, l[5])] (val 0 0)
+                                                   else panic "cannot parse $l"
+
+
+  String.v => split "," .map x->x.parse_i64! .as_tuple ||> val
+  val(x,y i64) is
+    public redef as_string String => "($x, $y)"
+    infix * (f i64) => val x*f y*f
+    infix / (f i64) => val x/f y/f
+    infix - (v val) => val x-v.x y-v.y
+    infix + (v val) => val x+v.x y+v.y
+
+  equation(s Sequence (i64, String), v val) is
+    public redef as_string String =>
+      s.map t->"$(t.0)*$(t.1)"
+       .as_string " + " + " = $v"
+    infix + (e equation) =>
+      s2 := (s ++ e.s).group_by (.1)
+                      .items
+                      .map ||>s1,e1->(e1.map (.0) .sum,s1)
+                      .filter (e1->e1.0!=0)
+      v2 := v + e.v
+      equation s2 v2
+    infix * (n i64) =>
+      equation (s.map ||>f,x->(f*n,x)) v*n
+    infix / (n i64) =>
+      equation (s.map ||>f,x->(f/n,x)) v/n
+
+    fixed shorten =>
+      f := s.foldf (gcd v.x v.y) e,t->(gcd e t.0)
+      if f != 0 && f != 1 then
+        equation.this / f
+      else
+        equation.this
+
+  gcd(a,b I : integer) I =>
+    if b != 0 then gcd b (a % b)
+              else a
+
+  solve(s) =>
+#    say (input.as_string "\n")
+    for known := container.ps_map String val .empty, new_known
+        eqs := input.as_array, new_eqs.as_array
+        xxx in eqs.indices
+    do
+#      say (eqs.as_string "\n")
+      i := (0..).filter j->
+                  eqs[j].s.filter (term -> term.0!=0 && term.1=s)
+                          .first??
+                .first!
+      f := eqs[i]
+#      say f
+      new_eqs, res := match f.s.filter (term -> term.1!=s) .first
+        t tuple =>
+          eliminate := t.1
+#      say eliminate
+          by := eqs.indices.filter j->j!=i
+                           .filter j->
+                             eqs[j].s.filter (term -> term.0!=0 && term.1=eliminate) .first??
+                           .first!
+          say "-------------------"
+          say "$f eliminate $eliminate by $(eqs[by])"
+          (eqs.map e->
+            match e.s.filter (term->term.1=eliminate)
+                     .map (term -> term.0)
+                     .first
+              n i64 =>
+                ignore n
+#            s2 := e.s.filter (term->term.1!=eliminate)
+                s2 := (e.s ++ eqs[by].s).group_by (.1)
+                                        .items
+                                        .map ||>s1,e1->(e1.map (.0) .sum,s1)
+                                        .filter (e1->e1.0!=0)
+                v2 := e.v - eqs[by].v*n
+#              e              eqs[by]
+#              a*V = W1       b*V = W2
+#              a*b*V = W1*b   a*b*v = W2*a
+                a := e      .s.filter (term -> term.1=eliminate) .first! .0
+                b := eqs[by].s.filter (term -> term.1=eliminate) .first! .0
+                if !true then equation s2 v2 else (e*b+eqs[by]*(-a)).shorten
+              nil =>
+                e
+           , option String nil)
+        nil =>
+          (eqs.take 0, option $(f.v/f.s[0].0))
+
+
+      /*
+        eliminate := f.s.first!
+        rest := f.s.drop 1
+        new_known := if rest.is_empty then known.put eliminate.1 f.v/eliminate.0
+                                      else known
+        new_eqs := array eqs.length j->
+          if      j<i && rest.is_empty then eqs[j]
+          else if j=i                  then eqs[j]
+          else                              eqs[j]
+*/
+      new_known := known
+#      new_eqs   := eqs
+    until new_eqs.is_empty then
+      res!
+    else
+      "?!?"
+
+  part1 => solve "SHOVEL"
+
+  part2 => solve "X"
+
+  say "$part1:$part2"
+
+
+/*
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  bees := input.flat_map (i->i.1.betweens i.0)
+  eq1 := bees.group_by t->(t.0,t.1)
+      .items
+      .map (i -> i.1)
+      .filter (i->i.count > 1)
+      .map (i -> i.map (.2))
+  eq2 := bees.group_by t->(t.0,t.2)
+      .items
+      .map (i -> i.1)
+      .filter (i->i.count > 1)
+      .map (i -> i.map (.1))
+  eq3 := bees.group_by t->(t.1,t.2)
+      .items
+      .map (i -> i.1)
+      .filter (i->i.count > 1)
+      .map (i -> i.map (.0))
+  say "EQ1: $eq1"
+  say "EQ2: $eq2"
+  say "EQ3: $eq3"
+  say "EQ1 >: $(eq1.filter (i->i.count > 2))"
+  say "EQ2 >: $(eq2.filter (i->i.count > 2))"
+  say "EQ3 >: $(eq3.filter (i->i.count > 2))"
+
+  eqs := (eq1++eq2++eq3).map e->
+            e.as_tuple ||> a,b->[(a, id Insn (eq b)),(b, id Insn (eq a))]
+         .flat_map id
+  eqs.for_each say
+
+  rec := mutate.env.var (container.Set String) (container.ps_set String .empty)
+
+  ip_rec := mutate.env.var (container.ps_map String (option (i64,i64)) .empty)
+/*
+   A = 0,0
+   D = 2,0
+ 2*A = B+C
+ 2*D = B+E
+ 2*C = D+E
+
+ 2*C = B-(2,0)
+ 0,0 = B+C
+ 3*C = -2,0
+
+   A = B+C
+   D = B+E
+   ---------
+   A-D = C-E
+
+  A = X+Y
+  B = X+Y
+*/
+
+
+  insns := (input ++ eqs).group_by (.0)
+#  insns := (input).group_by (.0)
+  ip(s) option (i64,i64) => # : memoize => keep s _->
+    match ip_rec[s]
+     o option => o
+     nil =>
+       r := if rec.contains s then
+    #     say "recursion for $s"
+              nil
+            else
+              or := rec.get
+              rec <- or.add s
+              res := insns[s].bind j->
+                               j.map (.1.pos)
+                                .flat_map id
+                             .flat_map id
+
+              if res.count > 1 then say "FOR $s got $res"
+              rec <- or
+    #     if !res.first
+    #       panic "NO SOLUTION FOR $s checking $rec"
+              res.first
+       if r??
+         say "got $s: $(r)"
+         ip_rec <- ip_rec.put s r!
+       r
+
+  Insn ref                 is
+    pos() option (i64,i64) => abstract
+    derived(s String) Sequence (String, Insn) => [(s, id Insn Insn.this)]
+    betweens(s String) Sequence (String, String, String) => []
+  at(x,y)           : Insn is
+    redef pos() option (i64,i64) => (x,y)
+  from(loc, dx, dy) : Insn is
+    redef pos() option (i64,i64) => ip loc .bind ||>x,y->(x+dx,y+dy)
+    redef derived(s String) Sequence (String, Insn) =>
+      [(s, id Insn from.this), (loc, id Insn (from s -dx -dy))]
+  between(l1, l2)   : Insn is
+    redef pos() option (i64,i64) => ip l1 .bind ||>x1,y1->
+                                      ip l2 .bind ||>x2,y2->((x1+x2)/2,((y1+y2)/2))
+    redef derived(s String) Sequence (String, Insn) =>
+      [(s, id Insn between.this), (l1, id Insn (between1 s l2)), (l2, id Insn (between1 s l1))]
+    redef betweens(s String) Sequence (String, String, String) =>
+      [(s, min l1 l2, max l1 l2)]
+  between1(m, l)   : Insn is
+    redef pos() option (i64,i64) => ip m .bind ||>xm,ym->
+                                      ip l .bind ||>xl,yl->(xl+(xm-xl)*2,yl+(ym-yl)*2)
+  eq(l String) : Insn is
+    redef pos() option (i64,i64) => ip l
+    public redef as_string String => "(eq $l)"
+
+  part1 => ip "SHOVEL"
+  part2 => ip "X"
+
+#  say (ip "HVC")
+#  say (ip "JWVWGQ")
+
+  say "$part1:$part2"
+*/
