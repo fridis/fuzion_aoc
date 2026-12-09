@@ -17,13 +17,3 @@ dec08 =>
   part2 =>
 
   say "$part1:$part2"
-
-/*
-
-
-abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
-                                                           ^^^^^^^^
-abcdeabccdedeabeabccabccdebccdedeccdedeabcdedeabeadedeabeabcedeabeabcca
-cedeabea:unit
-
-*/
