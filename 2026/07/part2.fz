@@ -1,12 +1,12 @@
 dec07 =>
 
   input := io.stdin.read_lines!
-             .map (.split " ")
-             .map l->
-               if      l[1]="is" && l[2]="at"      then equation [(1, l[0])] (v l[3])
-               else if l[1]="is" && l[3]="from"    then equation [(1, l[0]), (-1, l[4])] (v l[2])
-               else if l[1]="is" && l[2]="between" then equation [(2, l[0]), (-1, l[3]), (-1, l[5])] (val 0 0)
-                                                   else panic "cannot parse $l"
+    .map (.split " ")
+    .map l->
+      if      l[1]="is" && l[2]="at"      then equation [(1, l[0])] (v l[3])
+      else if l[1]="is" && l[3]="from"    then equation [(1, l[0]), (-1, l[4])] (v l[2])
+      else if l[1]="is" && l[2]="between" then equation [(2, l[0]), (-1, l[3]), (-1, l[5])] (val 0 0)
+                                          else panic "cannot parse $l"
 
   v(s) => s.split "," .map x->x.parse_i64! .as_tuple ||> val
   val(x,y i64) is
