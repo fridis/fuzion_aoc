@@ -1,0 +1,34 @@
+dec08 =>
+
+  input := io.stdin.read_lines! .map (s->s.split " " .last!)
+  seed   := input[0]
+  sl     := seed.byte_count   # seed length
+  start  := input[1].parse_i64! - 1
+  length := input[2].parse_i64!
+
+  get_letter(i) =>
+    if i<sl then
+      seed.utf8[i]
+    else
+      # find which iteration `i` lies in, i.e., find the largest n such that
+      #
+      #  i >= seq_start
+      #    =  sl+1+2+..+n
+      #    =  sl + n*(n+1)/2
+      #
+      # i.e., n²+n+2*(sl - seq_start) = 0
+      # so we get from the quadratic formula and using `i`:
+      #   n = (-1+/-sqrt(1-4*2*(sl-i)))/2
+      #
+      n := ((1-8*(sl-i)).as_f64.square_root.as_i64-1)/2
+      seq_start      := sl+(n*(n+1))/2
+      offset         := i-seq_start
+      reverse_offset := n-offset
+      get_letter n+reverse_offset
+
+  get_password(s) => (s..s+length-1).map get_letter |> String.from
+
+  part1 => get_password start
+  part2 => get_password start+100000000000000
+
+  say "$part1:$part2"
