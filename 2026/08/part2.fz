@@ -1,0 +1,51 @@
+dec08 =>
+
+  input := io.stdin.read_lines!
+             .map (s->s.split " " .last!)
+  seed := input[0]
+  start := input[1].parse_i64! - 1
+  length := input[2].parse_i64!
+
+  get(i) =>
+    sl := seed.byte_count
+    if i<sl then
+      seed.utf8[i]
+    else
+      n := ((1-8*(sl-i)).as_f64.square_root.floor.as_i64-1)/2
+      seq_start := sl+(n*(n+1))/2
+#      say "$i starting seq #$n at $seq_start"
+      get n+(n-(i-seq_start))
+#      j := i-sl
+#      say "j+1 "+(j+1)+" highest "+(j+1).highest_one_bit
+#      get (((j+1).highest_one_bit-1-(j)/2))
+
+  part1 =>
+#   for start0 in 0..start do
+    ((start..start+length-1).map get |> String.from)
+/*
+    r1 := (0..).reduce seed e,i->
+      say e
+      if e.byte_count >= start0+length then
+        abort (e.substring start0 start0+length)
+      else
+        e + String.from (e.substring i i+i+1).utf8.reverse
+    say r0
+    say r1
+    if r0!=r1 then panic ""
+*/
+  part2 =>
+    s := start + 100000000000000
+    ((s..s+length-1).map get |> String.from)
+
+
+  say "$part1:$part2"
+
+/*
+
+
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
+                                                           ^^^^^^^^
+abcdeabccdedeabeabccabccdebccdedeccdedeabcdedeabeadedeabeabcedeabeabcca
+cedeabea:unit
+
+*/

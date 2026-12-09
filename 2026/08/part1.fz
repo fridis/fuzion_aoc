@@ -1,0 +1,29 @@
+dec08 =>
+
+  input := io.stdin.read_lines!
+             .map (s->s.split " " .last!)
+  seed := input[0]
+  start := input[1].parse_i64! - 1
+  length := input[2].parse_i64!
+
+  part1 =>
+    (0..).reduce seed e,i->
+      say e
+      if e.byte_count >= start+length then
+        abort (e.substring start start+length)
+      else
+        e + String.from (e.substring i i+i+1).utf8.reverse
+
+  part2 =>
+
+  say "$part1:$part2"
+
+/*
+
+
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
+                                                           ^^^^^^^^
+abcdeabccdedeabeabccabccdebccdedeccdedeabcdedeabeadedeabeabcedeabeabcca
+cedeabea:unit
+
+*/
