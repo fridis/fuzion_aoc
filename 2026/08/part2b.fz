@@ -1,0 +1,7 @@
+# A 5-line solution to part 1 and part 2:
+
+p := io.stdin.read_lines! .map (.split.last.or_panic)
+[0,1E14].for_each o->(p[1].parse_i64! - 1 + o |> s->
+ l(i) u8 => p[0].byte_count |> m->(i<m ? p[0].utf8[i] : {
+  ((1-8*(m-i)).as_f64.square_root.as_i64-1)/2 |> (n->l m+(n*(n+5))/2-i)})
+ say <| String.from <| (s..(s+(p[2].parse_i64!)-1)).map l)
