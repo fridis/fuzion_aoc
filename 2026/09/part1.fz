@@ -1,0 +1,72 @@
+yes : unit is
+no : unit is
+connect : choice yes no nil is
+  postfix !! => connect.this = no
+  postfix ?? => connect.this != no
+
+dec08
+dec08 =>
+
+  input := io.stdin.read_lines!
+             .map (.codepoints.force)
+             .force
+  w := input[0].count
+  h := input.count
+
+
+  lm : mutate is
+  lm ! ()->
+
+    show(ma) =>
+#      a := array2 w h x,y->ma[x,y]
+      say <| (0..(h-1)).combine (0..(w-1)) y,x->ma[x,y]+(x=w-1?"\n":"")
+                       .as_string ""
+
+    base_time_table := [(".",0),
+                        ("#",0),
+                        ("|",2),
+                        ("-",3),
+                        ("F",5),
+                        ("7",7),
+                        ("L",11),
+                        ("J",13)]
+    base_time(c) => base_time_table.filter (i->i.0=c) .map (.1) .first.or_else (panic "$c")
+    print_time(a) => a.index_pairs
+                      .map ||>x,y->(1+y+1000*x)*(base_time a[x,y])
+                      .sum
+
+    part1 =>
+      a := lm.env.new_array2 w h " "
+      for x in 0..(w-1) do
+        for y in 0..(h-1) do
+          a[x,y] := input[y][x]
+      get(x,y) =>
+        if 0<=x<w && 0<=y<h then a[x,y] else "#"
+      for t := print_time a, nt
+      do
+        say "time $t"
+        if false then show a
+        for x in 0..(w-1) do
+          for y in 0..(h-1) do
+            if a[x,y]="." then
+              top connect := if "#LJ-".find (get x y-1) ?? then no else if "F7|".find (get x y-1) ??  then yes else nil
+              bot connect := if "#F7-".find (get x y+1) ?? then no else if "LJ|".find (get x y+1) ??  then yes else nil
+              lef connect := if "#J7|".find (get x-1 y) ?? then no else if "FL-".find (get x-1 y) ??  then yes else nil
+              rig connect := if "#FL|".find (get x+1 y) ?? then no else if "J7-".find (get x+1 y) ??  then yes else nil
+              c := if      top?? && lef?? && bot!! && rig!! || top=yes && lef=yes then "J"
+                   else if top!! && lef?? && bot?? && rig!! || lef=yes && bot=yes then "7"
+                   else if top!! && lef!! && bot?? && rig?? || rig=yes && bot=yes then "F"
+                   else if top?? && lef!! && bot!! && rig?? || top=yes && rig=yes then "L"
+                   else if top?? && lef!! && bot?? && rig!! || top=yes && bot=yes then "|"
+                   else if top!! && lef?? && bot!! && rig?? || lef=yes && rig=yes then "-"
+                   else "."
+#              if c != "." then say "$x $y => $c $top $lef $bot $rig"
+              a[x,y] := c
+#              if c != "." then say "$x $y => $c $top $lef $bot $rig"; show a
+
+        nt := print_time a
+      until t = nt
+
+    part2 =>
+
+    say "$part1:$part2"
