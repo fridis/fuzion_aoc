@@ -5,91 +5,43 @@ dec08 =>
              .force
   w := input[0].count
   h := input.count
+  next := [("F", [(+1, 0),( 0,+1)]), ("L", [(+1, 0),( 0,-1)]), ("7", [(-1, 0),( 0,+1)]),
+           ("J", [(-1, 0),( 0,-1)]), ("|", [( 0,-1),( 0,+1)]), ("-", [(-1, 0),(+1, 0)])  ].as_map _ _ id
+  time_table := [(".",0), ("#",0), ("|",2), ("-",3), ("F",5), ("7",7), ("L",11), ("J",13)]
+  time(c) => time_table.filter (i->i.0=c) .map (.1) .first!
 
   lm : mutate is
   lm ! ()->
-
-    graph(c) =>
-      if      c="J" then "┘"
-      else if c="7" then "┐"
-      else if c="F" then "┌"
-      else if c="L" then "└"
-      else if c="-" then "─"
-      else if c="|" then "│"
-      else c
-
-    color(c i64, s String) =>
-      if      c<0       then s
-      else if c%14 = 0  then s.background_red          #.background_regular_color
-      else if c%14 = 1  then s.background_green        #.background_regular_color
-      else if c%14 = 2  then s.background_yellow       #.background_regular_color
-      else if c%14 = 3  then s.background_blue         #.background_regular_color
-      else if c%14 = 4  then s.background_cyan         #.background_regular_color
-      else if c%14 = 5  then s.background_purple       #.background_regular_color
-      else if c%14 = 6  then s.background_white        #.background_regular_color
-      else if c%14 = 7  then s.background_bright_black #.background_regular_color
-      else if c%14 = 8  then s.background_bright_red   #.background_regular_color
-      else if c%14 = 9  then s.background_bright_green #.background_regular_color
-      else if c%14 = 10 then s.background_bright_yellow#.background_regular_color
-      else if c%14 = 11 then s.background_bright_blue  #.background_regular_color
-      else if c%14 = 12 then s.background_bright_purple#.background_regular_color
-      else if c%14 = 13 then s.background_bright_cyan  #.background_regular_color
-      else panic "$c%14 = $(c%14) is not 0..13"
-
-    public background_regular_color             String => "49"
-    show =>
-      say <| (0..(h-1)).combine (0..(w-1)) y,x->(a[x,y]|>c->c="."?c.background_bright_white:c="#"?c.background_blue:color paths[x,y] (graph c))+(x=w-1?"\n":"")
-                       .as_string ""
-
-    base_time_table := [(".",0),
-                        ("#",0),
-                        ("|",2),
-                        ("-",3),
-                        ("F",5),
-                        ("7",7),
-                        ("L",11),
-                        ("J",13)]
-    base_time(c) => base_time_table.filter (i->i.0=c) .map (.1) .first.or_else (panic "$c")
-    print_time => a.index_pairs
-                   .map ||>x,y->(1+y+1000*x)*(base_time a[x,y])
-                   .sum
-
     a := lm.env.new_array2 w h " "
     paths := lm.env.new_array2 w h -1
-    get(x,y) => if 0<=x<w && 0<=y<h then a[x,y] else "#"
+    a(x,y) => if 0<=x<w && 0<=y<h then a[x,y] else "#"
+    print_time => a.index_pairs.map ||>x,y->(1+y+1000*x)*(time a[x,y]) .sum
 
     part1 =>
-      for x in 0..(w-1) do
-        for y in 0..(h-1) do
-          a[x,y] := input[y][x]
-      for pt := print_time do
-        for x in 0..(w-1) do
-          for y in 0..(h-1) do
-            if a[x,y]="." then
-              t := "F7|".find (get x y-1) ??; nt := "#LJ-".find (get x y-1) ??
-              l := "FL-".find (get x-1 y) ??; nb := "#F7-".find (get x y+1) ??
-              b := "LJ|".find (get x y+1) ??; nl := "#J7|".find (get x-1 y) ??
-              r := "J7-".find (get x+1 y) ??; nr := "#FL|".find (get x+1 y) ??
-              c := if      !nt && !nl &&  nb &&  nr || t && l then "J"
-                   else if  nt && !nl && !nb &&  nr || l && b then "7"
-                   else if  nt &&  nl && !nb && !nr || r && b then "F"
-                   else if !nt &&  nl &&  nb && !nr || t && r then "L"
-                   else if !nt &&  nl && !nb &&  nr || t && b then "|"
-                   else if  nt && !nl &&  nb && !nr || l && r then "-"
-                   else "."
-              a[x,y] := c
-      until pt = print_time then
-        pt
-
-    next := [ ("F", [(+1,0), (0,+1)]), ("L", [(+1,0), (0,-1)]), ("7", [(-1,0), (0,+1)]),
-              ("J", [(-1,0), (0,-1)]), ("|", [(0,-1), (0,+1)]), ("-", [(-1,0), (+1,0)])  ].as_map _ _ id
+      a.index_pairs.for_each xy->xy||>(x,y -> a[x,y] := input[y][x])
+      (0..).reduce print_time pt,_->
+        a.index_pairs.for_each xy->xy||>x,y->
+          if a[x,y]="." then
+            t := "F7|".find (a x y-1) ??; nt := "#LJ-".find (a x y-1) ??
+            l := "FL-".find (a x-1 y) ??; nb := "#F7-".find (a x y+1) ??
+            b := "LJ|".find (a x y+1) ??; nl := "#J7|".find (a x-1 y) ??
+            r := "J7-".find (a x+1 y) ??; nr := "#FL|".find (a x+1 y) ??
+            c := if      !nt && !nl &&  nb &&  nr || t && l then "J"
+                 else if  nt && !nl && !nb &&  nr || l && b then "7"
+                 else if  nt &&  nl && !nb && !nr || r && b then "F"
+                 else if !nt &&  nl &&  nb && !nr || t && r then "L"
+                 else if !nt &&  nl && !nb &&  nr || t && b then "|"
+                 else if  nt && !nl &&  nb && !nr || l && r then "-"
+                 else "."
+            a[x,y] := c
+        if pt = print_time then abort pt else print_time
 
     part2 =>
       done is
       flow.exception done
         .try String ()->
           ncols := lm.env.var 0
-          paths.index_pairs.for_each xy->xy||>x,y->
+          a.index_pairs.for_each xy->xy||>x,y->
             if paths[x,y] = -1 && ("LJF7".find (a[x,y]) ??) then
               color x y (ncols.update +1).0
           color(cx,cy,cc) unit =>
@@ -99,10 +51,10 @@ dec08 =>
           fill(cols i64) =>
             a.index_pairs.for_each xy->xy||>x,y->
               if a[x,y]="." then
-                t := "F7|".find (get x y-1) ??
-                l := "FL-".find (get x-1 y) ??
-                b := "LJ|".find (get x y+1) ??; bu := "." = get x y+1
-                r := "J7-".find (get x+1 y) ??; ru := "." = get x+1 y
+                t := "F7|".find (a x y-1) ??
+                l := "FL-".find (a x-1 y) ??
+                b := "LJ|".find (a x y+1) ??; bu := "." = a x y+1
+                r := "J7-".find (a x+1 y) ??; ru := "." = a x+1 y
                 if !t && !l && (r || ru) && (b || bu) then join "F" +1  0  0 +1
                 if  t &&  l && !r        && !b        then join "J" -1  0  0 -1
                 if  t && !l && (r || ru) && !b        then join "L" +1  0  0 -1
@@ -128,7 +80,6 @@ dec08 =>
                            color x+dx y+dy c1
                            color x+ex y+ey c2
 
-            show
             flow.exception done .env.cause (error $print_time)
           fill ncols.get
         .catch (.msg)
