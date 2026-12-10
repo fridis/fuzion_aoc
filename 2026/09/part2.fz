@@ -1,10 +1,3 @@
-yes : unit is
-no : unit is
-connect : choice yes no nil is
-  postfix !! => connect.this = no
-  postfix ?? => connect.this != no
-
-dec08
 dec08 =>
 
   input := io.stdin.read_lines!
@@ -12,7 +5,6 @@ dec08 =>
              .force
   w := input[0].count
   h := input.count
-
 
   lm : mutate is
   lm ! ()->
@@ -70,24 +62,24 @@ dec08 =>
       for x in 0..(w-1) do
         for y in 0..(h-1) do
           a[x,y] := input[y][x]
-      for t := print_time do
+      for pt := print_time do
         for x in 0..(w-1) do
           for y in 0..(h-1) do
             if a[x,y]="." then
-              top connect := if "#LJ-".find (get x y-1) ?? then no else if "F7|".find (get x y-1) ?? then yes else nil
-              bot connect := if "#F7-".find (get x y+1) ?? then no else if "LJ|".find (get x y+1) ?? then yes else nil
-              lef connect := if "#J7|".find (get x-1 y) ?? then no else if "FL-".find (get x-1 y) ?? then yes else nil
-              rig connect := if "#FL|".find (get x+1 y) ?? then no else if "J7-".find (get x+1 y) ?? then yes else nil
-              c := if      top?? && lef?? && bot!! && rig!! || top=yes && lef=yes then "J"
-                   else if top!! && lef?? && bot?? && rig!! || lef=yes && bot=yes then "7"
-                   else if top!! && lef!! && bot?? && rig?? || rig=yes && bot=yes then "F"
-                   else if top?? && lef!! && bot!! && rig?? || top=yes && rig=yes then "L"
-                   else if top?? && lef!! && bot?? && rig!! || top=yes && bot=yes then "|"
-                   else if top!! && lef?? && bot!! && rig?? || lef=yes && rig=yes then "-"
+              t := "F7|".find (get x y-1) ??; nt := "#LJ-".find (get x y-1) ??
+              l := "FL-".find (get x-1 y) ??; nb := "#F7-".find (get x y+1) ??
+              b := "LJ|".find (get x y+1) ??; nl := "#J7|".find (get x-1 y) ??
+              r := "J7-".find (get x+1 y) ??; nr := "#FL|".find (get x+1 y) ??
+              c := if      !nt && !nl &&  nb &&  nr || t && l then "J"
+                   else if  nt && !nl && !nb &&  nr || l && b then "7"
+                   else if  nt &&  nl && !nb && !nr || r && b then "F"
+                   else if !nt &&  nl &&  nb && !nr || t && r then "L"
+                   else if !nt &&  nl && !nb &&  nr || t && b then "|"
+                   else if  nt && !nl &&  nb && !nr || l && r then "-"
                    else "."
               a[x,y] := c
-      until t = print_time then
-        t
+      until pt = print_time then
+        pt
 
     next := [ ("F", [(+1,0), (0,+1)]), ("L", [(+1,0), (0,-1)]), ("7", [(-1,0), (0,+1)]),
               ("J", [(-1,0), (0,-1)]), ("|", [(0,-1), (0,+1)]), ("-", [(-1,0), (+1,0)])  ].as_map _ _ id
@@ -136,9 +128,6 @@ dec08 =>
                            color x+dx y+dy c1
                            color x+ex y+ey c2
 
-
-
-            say "done"
             show
             flow.exception done .env.cause (error $print_time)
           fill ncols.get
