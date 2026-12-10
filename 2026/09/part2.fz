@@ -89,8 +89,18 @@ dec08 =>
       until t = print_time then
         t
 
+    next := container.ps_map codepoint (array (i64,i64)) .of [
+      ("F", [(+1,0), (0,+1)]),
+      ("L", [(+1,0), (0,-1)]),
+      ("7", [(-1,0), (0,+1)]),
+      ("J", [(-1,0), (0,-1)]),
+      ("|", [(0,-1), (0,+1)]),
+      ("-", [(-1,0), (+1,0)])]
+
     part2 =>
-      panic.try String ()->
+      done is
+      flow.exception done
+        .try String ()->
           totalcolcnt := lm.env.var 0
           paths.index_pairs.for_each xy->xy||>x,y->
             if paths[x,y] = -1 && ("LJF7".find (a[x,y]) ??) then
@@ -98,12 +108,7 @@ dec08 =>
           color(cx,cy,cc) unit =>
               if a[cx,cy]!="." && paths[cx,cy] != cc then
                 paths[cx,cy] := cc
-                if      a[cx,cy] = "F" then color cx+1 cy cc; color cx cy+1 cc;
-                else if a[cx,cy] = "L" then color cx+1 cy cc; color cx cy-1 cc;
-                else if a[cx,cy] = "7" then color cx-1 cy cc; color cx cy+1 cc;
-                else if a[cx,cy] = "J" then color cx-1 cy cc; color cx cy-1 cc;
-                else if a[cx,cy] = "|" then color cx cy-1 cc; color cx cy+1 cc;
-                else if a[cx,cy] = "-" then color cx-1 cy cc; color cx+1 cy cc;
+                _ := next[a[cx,cy]].bind (n -> n.for_each ||>(x,y -> color cx+x cy+y cc))
           try_and_fill(colcnt i64) =>
             for y in 0..(h-1) do
              for x in 0..(w-1) do
@@ -121,9 +126,9 @@ dec08 =>
                 panic "failed"
             say "done"
             show
-            panic $print_time
-          try_and_fill(xx,yy,cp,p1x,p1y,p2x,p2y,colcnt) =>
+            flow.exception done .env.cause (error $print_time)
 
+          try_and_fill(xx,yy,cp,p1x,p1y,p2x,p2y,colcnt) =>
             c1 := a[p1x,p1y]="." ? -1 : paths[p1x,p1y]
             c2 := a[p2x,p2y]="." ? -1 : paths[p2x,p2y]
             if c1 = -1 || c2 = -1 || c1!=c2 || colcnt=1 then   # joining two loops
@@ -133,19 +138,14 @@ dec08 =>
                                                   else (c1                       , -1)
               a[xx,yy] := cp
               color xx yy c
-
-              res := panic.try String ()->(try_and_fill colcnt+dc)
-                          .catch s->
-                            a[xx,yy] := "."
-                            paths[xx,yy] := -1
-                            color p1x p1y c1
-                            color p2x p2y c2
-                            s
-              if res!="failed"
-                panic res
+              panic.try unit ()->(try_and_fill colcnt+dc)
+                   .catch _->
+                     a[xx,yy] := "."
+                     paths[xx,yy] := -1
+                     color p1x p1y c1
+                     color p2x p2y c2
 
           try_and_fill totalcolcnt.get
-
-       .catch x->x
+        .catch (.msg)
 
     say "$part1:$part2"
