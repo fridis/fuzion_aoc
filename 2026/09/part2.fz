@@ -89,13 +89,8 @@ dec08 =>
       until t = print_time then
         t
 
-    next := container.ps_map codepoint (array (i64,i64)) .of [
-      ("F", [(+1,0), (0,+1)]),
-      ("L", [(+1,0), (0,-1)]),
-      ("7", [(-1,0), (0,+1)]),
-      ("J", [(-1,0), (0,-1)]),
-      ("|", [(0,-1), (0,+1)]),
-      ("-", [(-1,0), (+1,0)])]
+    next := [ ("F", [(+1,0), (0,+1)]), ("L", [(+1,0), (0,-1)]), ("7", [(-1,0), (0,+1)]),
+              ("J", [(-1,0), (0,-1)]), ("|", [(0,-1), (0,+1)]), ("-", [(-1,0), (+1,0)])  ].as_map _ _ id
 
     part2 =>
       done is
@@ -110,19 +105,18 @@ dec08 =>
                 paths[cx,cy] := cc
                 _ := next[a[cx,cy]].bind (n -> n.for_each ||>(x,y -> color cx+x cy+y cc))
           try_and_fill(colcnt i64) =>
-            for y in 0..(h-1) do
-             for x in 0..(w-1) do
+            a.index_pairs.for_each xy->xy||>x,y->
               if a[x,y]="." then
-                top connect := if "#LJ-".find (get x y-1) ?? then no else if "F7|".find (get x y-1) ?? then yes else nil
-                bot connect := if "#F7-".find (get x y+1) ?? then no else if "LJ|".find (get x y+1) ?? then yes else nil
-                lef connect := if "#J7|".find (get x-1 y) ?? then no else if "FL-".find (get x-1 y) ?? then yes else nil
-                rig connect := if "#FL|".find (get x+1 y) ?? then no else if "J7-".find (get x+1 y) ?? then yes else nil
-                if top=no  && lef=no  && rig!=no  && bot!=no  then /* say "$x $y cas1"; */ try_and_fill x y "F" x+1 y   x   y+1 colcnt
-                if top=yes && lef=yes && rig!=yes && bot!=yes then /* say "$x $y cas2"; */ try_and_fill x y "J" x-1 y   x   y-1 colcnt
-                if top=yes && lef=no  && rig??    && bot!=yes then /* say "$x $y cas3"; */ try_and_fill x y "L" x+1 y   x   y-1 colcnt
-                if top=yes && lef=no  && rig!=yes && bot??    then /* say "$x $y cas4"; */ try_and_fill x y "|" x   y-1 x   y+1 colcnt
-                if top=no  && lef=yes && rig??    && bot!=yes then /* say "$x $y cas5"; */ try_and_fill x y "-" x-1 y   x+1 y   colcnt
-                if top=no  && lef=yes && rig!=yes && bot??    then /* say "$x $y cas6"; */ try_and_fill x y "7" x-1 y   x   y+1 colcnt
+                top := "F7|".find (get x y-1) ??
+                lef := "FL-".find (get x-1 y) ??
+                bot:= "LJ|".find (get x y+1) ??; botu := "." = get x y+1
+                rig:= "J7-".find (get x+1 y) ??; rigu := "." = get x+1 y
+                if !top && !lef && (rig || rigu) && (bot || botu) then try_and_fill x y "F" x+1 y   x   y+1 colcnt
+                if  top &&  lef && !rig          && !bot          then try_and_fill x y "J" x-1 y   x   y-1 colcnt
+                if  top && !lef && (rig || rigu) && !bot          then try_and_fill x y "L" x+1 y   x   y-1 colcnt
+                if  top && !lef && !rig          && (bot || botu) then try_and_fill x y "|" x   y-1 x   y+1 colcnt
+                if !top &&  lef && (rig || rigu) && !bot          then try_and_fill x y "-" x-1 y   x+1 y   colcnt
+                if !top &&  lef && !rig          && (bot || botu) then try_and_fill x y "7" x-1 y   x   y+1 colcnt
                 panic "failed"
             say "done"
             show
