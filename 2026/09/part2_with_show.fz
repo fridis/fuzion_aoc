@@ -1,4 +1,4 @@
-dec08 =>
+dec09 =>
 
   input := io.stdin.read_lines!
              .map (.codepoints.force)
@@ -92,6 +92,7 @@ dec08 =>
           paths.index_pairs.for_each xy->xy||>x,y->
             if paths[x,y] = -1 && ("LJF7".find (a[x,y]) ??) then
               color x y (ncols.update +1).0
+          show
           color(cx,cy,cc) unit =>
               if a[cx,cy]!="." && paths[cx,cy] != cc then
                 paths[cx,cy] := cc

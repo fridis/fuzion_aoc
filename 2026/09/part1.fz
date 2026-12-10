@@ -4,8 +4,8 @@ connect : choice yes no nil is
   postfix !! => connect.this = no
   postfix ?? => connect.this != no
 
-dec08
-dec08 =>
+dec09
+dec09 =>
 
   input := io.stdin.read_lines!
              .map (.codepoints.force)
