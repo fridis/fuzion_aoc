@@ -9,7 +9,7 @@ test1:
 	$(FUZION_HOME)/bin/fz part1.fz <test_input
 
 part2:
-	$(FUZION_HOME)/bin/fz part2.fz <input
+	FUZION_JAVA_OPTIONS=-Xss8m $(FUZION_HOME)/bin/fz part2.fz <input
 
 test2:
 	$(FUZION_HOME)/bin/fz part2.fz <test_input
