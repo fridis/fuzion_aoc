@@ -1,12 +1,10 @@
 dec08 =>
 
-  input := io.stdin.read_lines!
-             .map (.codepoints.force)
-             .force
+  input := io.stdin.read_lines! .map (.codepoints.force) .force
   w := input[0].count
   h := input.count
   next := [("F", [(+1, 0),( 0,+1)]), ("L", [(+1, 0),( 0,-1)]), ("7", [(-1, 0),( 0,+1)]),
-           ("J", [(-1, 0),( 0,-1)]), ("|", [( 0,-1),( 0,+1)]), ("-", [(-1, 0),(+1, 0)])  ].as_map _ _ id
+           ("J", [(-1, 0),( 0,-1)]), ("|", [( 0,-1),( 0,+1)]), ("-", [(-1, 0),(+1, 0)])].as_map _ _ id
   time_table := [(".",0), ("#",0), ("|",2), ("-",3), ("F",5), ("7",7), ("L",11), ("J",13)]
   time(c) => time_table.filter (i->i.0=c) .map (.1) .first!
 
@@ -44,10 +42,10 @@ dec08 =>
           a.index_pairs.for_each xy->xy||>x,y->
             if paths[x,y] = -1 && ("LJF7".find (a[x,y]) ??) then
               color x y (ncols.update +1).0
-          color(cx,cy,cc) unit =>
-              if a[cx,cy]!="." && paths[cx,cy] != cc then
-                paths[cx,cy] := cc
-                _ := next[a[cx,cy]].bind (n -> n.for_each ||>(x,y -> color cx+x cy+y cc))
+          color(cx,cy,cc) =>
+            if a[cx,cy]!="." && paths[cx,cy] != cc then
+              paths[cx,cy] := cc
+              _ := next[a[cx,cy]].bind (n -> n.for_each ||>(x,y -> color cx+x cy+y cc))
           fill(cols i64) =>
             a.index_pairs.for_each xy->xy||>x,y->
               if a[x,y]="." then
@@ -63,22 +61,22 @@ dec08 =>
                 if !t &&  l && !r        && (b || bu) then join "7" -1  0  0 +1
                 panic "failed"
 
-                join(cp,dx,dy,ex,ey) =>
-                  c1 := paths[x+dx,y+dy]
-                  c2 := paths[x+ex,y+ey]
-                  if c1 = -1 || c2 = -1 || c1!=c2 || cols=1 then   # joining two loops
-                    c, dc := if      c1 = -1 && c2 = -1 then (ncols.update +1 .0, +1)
-                             else if c1 = -1            then (c2                ,  0)
-                             else if c2 = -1            then (c1                ,  0)
-                                                        else (c1                , -1)
+                join(cp,dx,dy,ex,ey) =>  # join two paths using cp at x/y
+                  d := paths[x+dx,y+dy]
+                  e := paths[x+ex,y+ey]
+                  if d = -1 || e = -1 || d!=e || cols=1 then   # joining two loops
+                    c, dc := if      d = -1 && e = -1 then (ncols.update +1 .0, +1)
+                             else if d = -1           then (e                 ,  0)
+                             else if e = -1           then (d                 ,  0)
+                                                      else (d                 , -1)
                     a[x,y] := cp
                     color x y c
                     panic.try unit ()->(fill cols+dc)
                          .catch _->
                            a[x,y] := "."
                            paths[x,y] := -1
-                           color x+dx y+dy c1
-                           color x+ex y+ey c2
+                           color x+dx y+dy d
+                           color x+ex y+ey e
 
             flow.exception done .env.cause (error $print_time)
           fill ncols.get
