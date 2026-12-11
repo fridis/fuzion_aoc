@@ -16,9 +16,9 @@ dec09 =>
     print => a.index_pairs.map ||>x,y->(1+y+1000*x)*(time a[x,y]) .sum
 
     part1 =>
-      a.index_pairs.for_each xy->xy||>(x,y -> a[x,y] := input[y][x])
+      a.index_pairs.for_each ||>(x,y -> a[x,y] := input[y][x])
       (0..).reduce print pt,_->
-        a.index_pairs.for_each xy->xy||>x,y->
+        a.index_pairs.for_each ||>x,y->
           if a[x,y]="." then
             t := "F7|".find (a x y-1) ??; nt := "#LJ-".find (a x y-1) ??
             l := "FL-".find (a x-1 y) ??; nb := "#F7-".find (a x y+1) ??
@@ -39,7 +39,7 @@ dec09 =>
       flow.exception done
         .try String ()->
           ncols := lm.env.var 0
-          a.index_pairs.for_each xy->xy||>x,y->
+          a.index_pairs.for_each ||>x,y->
             if paths[x,y] = -1 && ("LJF7".find (a[x,y]) ??) then
               color x y (ncols.update +1).0
           color(x,y,c) =>
@@ -47,7 +47,7 @@ dec09 =>
               paths[x,y] := c
               _ := n[a[x,y]].bind (.for_each (p->color x+p.0 y+p.1 c))
           fill(cols i64) =>
-            a.index_pairs.for_each xy->xy||>x,y->
+            a.index_pairs.for_each ||>x,y->
               if a[x,y]="." then
                 t := "F7|".find (a x y-1) ??
                 l := "FL-".find (a x-1 y) ??
