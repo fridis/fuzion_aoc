@@ -1,0 +1,84 @@
+dec10 =>
+
+  input := io.stdin.read_string!
+             .split "\n\n"
+             .map (s->(s.codepoints ++ ["\n"]).force)
+             .map (f->w := f.find ["\n"] !; array2 w f.count/(w+1) x,y->f[y*(w+1)+x])
+             .force
+  say "ok"
+
+  lm : mutate is
+  lm ! ()->
+
+    show(a) =>
+      w := a.length0
+      h := a.length1
+      yap <| String.from <| (0..(h-1)).combine (0..(w-1)) y,x->[a[x,y]]++(x=w-1?["\n"]:[]) .flat_map id
+
+    part1 =>
+      input.foldf 1 e,a0->
+        w := a0.length0
+        h := a0.length1
+        a := lm.env.new_array2 w h "?"
+        a.index_pairs.for_each ||>(x,y -> a[x,y] := a0[x,y])
+        if true then show a
+        ignore w+h
+        n(p) => [(p.0-1,p.1),(p.0,p.1-1),(p.0+1,p.1),(p.0,p.1+1)] .filter ||>x,y->(0 <= x < w && 0 <= y < h)
+        robots := a.index_pairs.filter (xy->(xy||>a.index[]) = "@")
+        nrobs := robots.count
+        say robots
+        (1..).reduce (robots,(id (Sequence i64) [])) fs,n->
+#            say "$n: $fs"
+#            show a
+#            say "fs is $fs"
+#            say "fs.neighbors is $(fs.0.flat_map f->(n f))"
+#            say "fs.neighbors.filter is $(fs.0.flat_map f->
+#                         (n f).filter ||>x,y->a[x,y]|>c->c="."||c="@"||c="S")"
+            ff0 := fs.0.flat_map f->
+                         (n f).filter ||>x,y->a[x,y]|>c->c="."||c="@"||c="S"
+#            say "ff0 is $ff0"
+            ff  := ff0.unique.force
+#            say "ff is $ff"
+            fs.0.for_each ||>x,y->
+              a[x,y] := "§"
+#            say "fs.neighbors is $(fs.0.flat_map f->(n f))  ff is $ff"
+            s := fs.1 ++ ff.filter ||>x,y->a[x,y]="S" .map _->n .force
+#            say "ff is $ff"
+            if s.count>=nrobs then say "YEAH $s".bold.blue; abort (ff, s) else (ff, s)
+          .1.sum*e
+
+    /*
+      a := lm.env.new_array2 w h " "
+      for x in 0..(w-1) do
+        for y in 0..(h-1) do
+          a[x,y] := input[y][x]
+      get(x,y) =>
+        if 0<=x<w && 0<=y<h then a[x,y] else "#"
+      for t := print_time a, nt
+      do
+        say "time $t"
+        if false then show a
+        for x in 0..(w-1) do
+          for y in 0..(h-1) do
+            if a[x,y]="." then
+              top connect := if "#LJ-".find (get x y-1) ?? then no else if "F7|".find (get x y-1) ??  then yes else nil
+              bot connect := if "#F7-".find (get x y+1) ?? then no else if "LJ|".find (get x y+1) ??  then yes else nil
+              lef connect := if "#J7|".find (get x-1 y) ?? then no else if "FL-".find (get x-1 y) ??  then yes else nil
+              rig connect := if "#FL|".find (get x+1 y) ?? then no else if "J7-".find (get x+1 y) ??  then yes else nil
+              c := if      top?? && lef?? && bot!! && rig!! || top=yes && lef=yes then "J"
+                   else if top!! && lef?? && bot?? && rig!! || lef=yes && bot=yes then "7"
+                   else if top!! && lef!! && bot?? && rig?? || rig=yes && bot=yes then "F"
+                   else if top?? && lef!! && bot!! && rig?? || top=yes && rig=yes then "L"
+                   else if top?? && lef!! && bot?? && rig!! || top=yes && bot=yes then "|"
+                   else if top!! && lef?? && bot!! && rig?? || lef=yes && rig=yes then "-"
+                   else "."
+#              if c != "." then say "$x $y => $c $top $lef $bot $rig"
+              a[x,y] := c
+#              if c != "." then say "$x $y => $c $top $lef $bot $rig"; show a
+
+        nt := print_time a
+      until t = nt
+*/
+    part2 =>
+
+    say "$part1:$part2"
