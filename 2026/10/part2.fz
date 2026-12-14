@@ -15,70 +15,155 @@ dec10 =>
       h := a.length1
       yap <| String.from <| (0..(h-1)).combine (0..(w-1)) y,x->[a[x,y]]++(x=w-1?["\n"]:[]) .flat_map id
 
+    show(a,xy2id) =>
+      w := a.length0
+      h := a.length1
+      yap <| (0..(h-1)).combine (0..(w-1)) y,x->[xy2id[x,y]=(-1)?" "+a[x,y]+" ":($xy2id[x,y]).pad_center 3]++(x=w-1?["\n"]:[]) .flat_map id .as_string ""
+
     part1 =>
       input.foldf 1 e,a0->
         w := a0.length0
         h := a0.length1
         a := lm.env.new_array2 w h "?"
         a.index_pairs.for_each ||>(x,y -> a[x,y] := a0[x,y])
-        if true then show a
-        ignore w+h
         n(p) => [(p.0-1,p.1),(p.0,p.1-1),(p.0+1,p.1),(p.0,p.1+1)] .filter ||>x,y->(0 <= x < w && 0 <= y < h)
         robots := a.index_pairs.filter (xy->(xy||>a.index[]) = "@")
         nrobs := robots.count
         say robots
         (1..).reduce (robots,(id (Sequence i64) [])) fs,n->
-#            say "$n: $fs"
-#            show a
-#            say "fs is $fs"
-#            say "fs.neighbors is $(fs.0.flat_map f->(n f))"
-#            say "fs.neighbors.filter is $(fs.0.flat_map f->
-#                         (n f).filter ||>x,y->a[x,y]|>c->c="."||c="@"||c="S")"
             ff0 := fs.0.flat_map f->
                          (n f).filter ||>x,y->a[x,y]|>c->c="."||c="@"||c="S"
-#            say "ff0 is $ff0"
             ff  := ff0.unique.force
-#            say "ff is $ff"
             fs.0.for_each ||>x,y->
               a[x,y] := "§"
-#            say "fs.neighbors is $(fs.0.flat_map f->(n f))  ff is $ff"
             s := fs.1 ++ ff.filter ||>x,y->a[x,y]="S" .map _->n .force
-#            say "ff is $ff"
             if s.count>=nrobs then say "YEAH $s".bold.blue; abort (ff, s) else (ff, s)
           .1.sum*e
 
-    /*
-      a := lm.env.new_array2 w h " "
-      for x in 0..(w-1) do
-        for y in 0..(h-1) do
-          a[x,y] := input[y][x]
-      get(x,y) =>
-        if 0<=x<w && 0<=y<h then a[x,y] else "#"
-      for t := print_time a, nt
-      do
-        say "time $t"
-        if false then show a
-        for x in 0..(w-1) do
-          for y in 0..(h-1) do
-            if a[x,y]="." then
-              top connect := if "#LJ-".find (get x y-1) ?? then no else if "F7|".find (get x y-1) ??  then yes else nil
-              bot connect := if "#F7-".find (get x y+1) ?? then no else if "LJ|".find (get x y+1) ??  then yes else nil
-              lef connect := if "#J7|".find (get x-1 y) ?? then no else if "FL-".find (get x-1 y) ??  then yes else nil
-              rig connect := if "#FL|".find (get x+1 y) ?? then no else if "J7-".find (get x+1 y) ??  then yes else nil
-              c := if      top?? && lef?? && bot!! && rig!! || top=yes && lef=yes then "J"
-                   else if top!! && lef?? && bot?? && rig!! || lef=yes && bot=yes then "7"
-                   else if top!! && lef!! && bot?? && rig?? || rig=yes && bot=yes then "F"
-                   else if top?? && lef!! && bot!! && rig?? || top=yes && rig=yes then "L"
-                   else if top?? && lef!! && bot?? && rig!! || top=yes && bot=yes then "|"
-                   else if top!! && lef?? && bot!! && rig?? || lef=yes && rig=yes then "-"
-                   else "."
-#              if c != "." then say "$x $y => $c $top $lef $bot $rig"
-              a[x,y] := c
-#              if c != "." then say "$x $y => $c $top $lef $bot $rig"; show a
-
-        nt := print_time a
-      until t = nt
-*/
     part2 =>
+      input.foldf 1 e,a0->
+        w := a0.length0
+        h := a0.length1
+        a := lm.env.new_array2 w h "?"
+        a.index_pairs.for_each ||>(x,y -> a[x,y] := a0[x,y])
+        if (!true) show a
+        robots Sequence u16 := a.index_pairs.filter (xy->(xy||>a.index[]) = "@") .map ||>x,y->(x<<8|y).as_u16 .force
+        say "ROBOTS: $robots"
 
-    say "$part1:$part2"
+        goals := a.index_pairs.filter xy->(xy||>a.index[])="S"
+        heuristics := lm.env.new_array2 w h 999
+        on(p) => [(p.0-1,p.1),(p.0,p.1-1),(p.0+1,p.1),(p.0,p.1+1)] .filter ||>x,y->(0 <= x < w && 0 <= y < h)
+
+        _ := (0..).reduce goals gs,n->
+          gs1 := gs.flat_map xy->xy||>x,y->
+            if heuristics[x,y]>n then
+              heuristics[x,y] := n;
+              id (Sequence (i64,i64)) ((on xy).filter ||>xx,yy->a[xx,yy]|>c->c="."||c="@"||c="S")
+            else
+              id (Sequence (i64,i64)) []
+          if (gs1.is_empty) then abort gs1 else gs1
+
+        if (false) show a heuristics
+
+        xy2id := lm.env.new_array2 w h -1
+        rid2xy := lm.env.new_array2 robots.count w*h/robots.count (u16 0xffff)
+        ridcnt := lm.env.new_array robots.count _->0
+        robots.indexed
+              .for_each ||>r,pos->
+          _ := (0..).reduce [pos] ps,n->
+            p1 := ps.filter (xy -> x := xy/256; y := xy & 255; c := a[x,y]; (c="@" || c="." || c="S") && xy2id[x,y]=(-1))
+                    .unique
+                    .force
+            match p1.first
+              nil => abort p1.as_array
+              xy u16 =>
+                x := xy/256; y := xy & 255
+                xy2id[x,y] := n
+                ridcnt[r] := n+1
+                rid2xy[r,n] := xy
+                (p1.drop 1 ++ [xy+256,xy-256,xy+1,xy-1]) .as_array
+#        if (!false) show a xy2id
+
+        robots2hash(r) =>
+          res := r.indexed.foldf 0 ee,nxy->nxy||>n,xy->
+            f := n=0 ? 0 : ridcnt[n-1]
+            x := xy/256; y := xy & 255
+            rid := xy2id[x, y]
+            if 0<=rid<=ridcnt[n]
+              ee*f+xy2id[x, y]
+            else
+              panic "RID: $rid $(ridcnt[n])"
+          res
+
+        hash2robots(hs) =>
+          robots.indexed.map ||>n,_->n .reverse .foldf (id (Sequence u16) [], hs) ee,r->
+                   s,hh := ee
+                   f := ridcnt[r]
+                   xy := rid2xy[r,hh%f]
+                   ([xy]++s, hh/f)
+                .0
+
+/*
+        s0 container.Set i64 := container.ps_set i64 .empty
+        say s0.dynamic_type
+        (1..).reduce (id (Sequence i64) [robots2hash robots],s0,0) rs,n->
+            at(xy) => a[xy>>8,xy&0xff]
+            go(d,xy) => if at (xy.as_i64+d).as_u16 = "#" then xy else (xy.as_i64+d).as_u16
+            robsr := rs.0.map (id -> (hash2robots id).map (go +256) |> robots2hash) .force
+            robsl := rs.0.map (id -> (hash2robots id).map (go -256) |> robots2hash) .force
+            robsu := rs.0.map (id -> (hash2robots id).map (go   -1) |> robots2hash) .force
+            robsd := rs.0.map (id -> (hash2robots id).map (go   +1) |> robots2hash) .force
+            say "---$n nrobs: $(rs.0.count)".bold.green
+#            new_robs := (robsr ++ robsl ++ robsu ++ robsd).filter (r -> !rs.1.contains r) .unique.force
+#            s1 := new_robs.foldf rs.1 (s,r -> s.add r)
+            t0 := time.Monotonic.env.read
+            new_robs1 := (robsr ++ robsl ++ robsu ++ robsd);
+            t1 := time.Monotonic.env.read; c1 := new_robs1.count; t1c := time.Monotonic.env.read; say "concat done $(t1-t0) $((t1-t0).nanos.as_i64/c1) $(t1c-t1)"
+            new_robs2 := new_robs1.filter (r -> !rs.1.contains r) .force
+            t2 := time.Monotonic.env.read; c2 := new_robs2.count; t2c := time.Monotonic.env.read; say "filter done $(t2-t1) $((t2-t1).nanos.as_i64/c2) $(t2c-t2)"
+            new_robs := new_robs2.unique.force
+            t3 := time.Monotonic.env.read; c3 := new_robs .count; t3c := time.Monotonic.env.read; say "unique done $(t3-t2) $((t3-t2).nanos.as_i64/c3) $(t3c-t3)"
+            s1 := new_robs.foldf rs.1 (s,r -> s.add r)
+            t4 := time.Monotonic.env.read; c4 := new_robs .count; t4c := time.Monotonic.env.read; say "visitd done $(t4-t3) $((t4-t3).nanos.as_i64/c4) $(t4c-t4)"
+            if new_robs ∃ r->(hash2robots r ∀ xy -> at xy = "S") then
+              say "YEAH $n".bold.blue
+              abort (new_robs,s1,n)
+            else
+              (new_robs,s1,n)
+          .2*e
+          */
+
+        panic
+          .try i64 ()->
+            s0 container.Set i64 := container.ps_set i64 .empty
+            say s0.dynamic_type
+            done := lm.env.var (container.Set i64) (container.ps_set i64 .empty)
+            sets := lm.env.new_array 1000 i->(container.expanding_array (i64,i64) .empty)
+#        sets.indices.for_each (i -> sets[i] := (container.expanding_array (i64,i64) .empty))
+            add_to_set(state, cost) =>
+              if !done.contains state then
+                estimate := cost + (hash2robots state).map xy->heuristics[xy/256,xy%256] .max!
+                if (hash2robots state).foldf true (b,xy->(b && a[xy/256,xy%256]="S")) then
+                  panic $cost
+#                if (estimate = cost) then panic $cost
+                sets[estimate] := sets[estimate].add (cost, state)
+                done <- done.add state
+            add_to_set (robots2hash robots) 0
+            (0..).for_each n->
+#            say "n=$n"
+                at(xy) => a[xy>>8,xy&0xff]
+                go(d,xy) => if at (xy.as_i64+d).as_u16 = "#" then xy else (xy.as_i64+d).as_u16
+                for i in 0..
+                while i < sets[n].length do
+                  c,s := sets[n][i]
+                  add_to_set ((hash2robots s).map (go +256) |> robots2hash) c+1
+                  add_to_set ((hash2robots s).map (go -256) |> robots2hash) c+1
+                  add_to_set ((hash2robots s).map (go   -1) |> robots2hash) c+1
+                  add_to_set ((hash2robots s).map (go   +1) |> robots2hash) c+1
+            panic "?!?"
+          .catch i->
+            say "$i $(e*i.parse_i64!)"
+            e*i.parse_i64!
+
+
+    say "part1:$part2"
