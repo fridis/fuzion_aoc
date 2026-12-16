@@ -28,23 +28,21 @@ dec10 =>
           .1.sum*e
 
     part2 =>
-      input.foldf 1 e,a0->
-        w := a0.length0
-        h := a0.length1
-        a := lm.env.new_array2 w h "?"
-        a.index_pairs.for_each ||>(x,y -> a[x,y] := a0[x,y])
-        a(p) => a[p>>8,p&255]
+      input.foldf 1 e,a->
+        w := a.length0
+        h := a.length1
+        a(p I : integer) => a[p>>8,p&255]
         robs Sequence u16 := a.index_pairs.filter (p->(p||>a.index[]) = "@") .map ||>x,y->(x<<8|y).as_u16 .force
 
-        goals := a.index_pairs.filter p->(p||>a.index[])="S"
-        heuristics := lm.env.new_array 256*w h
-        on(p) => [(p.0-1,p.1),(p.0,p.1-1),(p.0+1,p.1),(p.0,p.1+1)]
+        goals := a.index_pairs.filter p->(p||>a.index[])="S" .map ||>x,y->256*x+y
+        heuristics := lm.env.new_array 256*w _->99
+        on(p) => [p-256,p-1,p+256,p+1]
 
         _ := (0..).reduce goals gs,n->
           gs1 := gs.flat_map p->
             if n < heuristics[p] then
               heuristics[p] := n;
-              (on p).filter (q -> c := a[q.0,q.1]; c="."||c="@"||c="S")
+              (on p).filter (q -> c := a q; c="."||c="@"||c="S")
             else
               []
           if (gs1.is_empty) then abort gs1 else gs1
