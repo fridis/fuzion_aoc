@@ -130,7 +130,7 @@ a_star1(LM: mutate,
 
   open_queue := container.Binary_Heap_Queue LM (N,T) .empty_by (.0)
   closed := LM.env.var (container.Set T) (container.ps_set T .empty)
-  prev_and_g := container2.Mutable_Tree_Map LM T (T, N) .empty
+  prev_and_g := container.Mutable_Tree_Map LM T (T, N) .empty
 
   open_queue.enqueue (N.zero, start)
   prev_and_g.put start (start, N.zero)
@@ -168,7 +168,7 @@ a_star2(LM: mutate,
        h T -> N) option (Sequence T)
 =>
 
-  open_queue := container2.Mutable_Tree_Map LM (N,T) unit .empty
+  open_queue := container.Mutable_Tree_Map2 LM (N,T) unit .empty
   closed := LM.env.var (container.Set T) (container.ps_set T .empty)
   prev_and_g := container.Mutable_Tree_Map LM T (T, N) .empty
 
@@ -199,55 +199,53 @@ a_star2(LM: mutate,
              nil => abort e
          .0
 
-public container2 is
+# Entry -- an entry of a mutable tree map
+#
+Entry(LM  : mutate, KEY : property.orderable, VAL : Any, key KEY, val VAL) ref is
 
-  # Entry -- an entry of a mutable tree map
+
+  # reference to the left subtree at this entry, or, if it is empty, nil
   #
-  Entry(LM  : mutate, KEY : property.orderable, VAL : Any, key KEY, val VAL) ref is
+  left := LM.env.var (option (Entry LM KEY VAL)) nil
 
 
-    # reference to the left subtree at this entry, or, if it is empty, nil
-    #
-    left := LM.env.var (option (Entry LM KEY VAL)) nil
-
-
-    # reference to the right subtree at this entry, or if it is empty, nil
-    #
-    right := LM.env.var (option (Entry LM KEY VAL)) nil
-
-
-    # height of the subtree whose root is this entry
-    #
-    height := LM.env.var i32 0
-
-
-    # get the value stored in this submap at key k, nil if k is not a key
-    # in this submap
-    #
-    get(k KEY) =>
-      if k < key
-        left.get.bind VAL (.get k)
-      else if key < k
-        right.get.bind VAL (.get k)
-      else
-        val
-
-
-    # get a sequence of all key/value pairs in this Entry
-    #
-    items Sequence (tuple KEY VAL) =>
-      [(key,val)] ++
-        (left.get.bind (.items)).or_else (list (tuple KEY VAL)).empty ++
-        (right.get.bind (.items)).or_else (list (tuple KEY VAL)).empty
-
-    min_key option KEY =>
-      left.get.bind (.min_key) .or_else key
-
-
-
-  # Mutable_Tree_Map -- a mutable map using an AVL tree
+  # reference to the right subtree at this entry, or if it is empty, nil
   #
-  private:public Mutable_Tree_Map(
+  right := LM.env.var (option (Entry LM KEY VAL)) nil
+
+
+  # height of the subtree whose root is this entry
+  #
+  height := LM.env.var i32 0
+
+
+  # get the value stored in this submap at key k, nil if k is not a key
+  # in this submap
+  #
+  get(k KEY) =>
+    if k < key
+      left.get.bind VAL (.get k)
+    else if key < k
+      right.get.bind VAL (.get k)
+    else
+      val
+
+
+  # get a sequence of all key/value pairs in this Entry
+  #
+  items Sequence (tuple KEY VAL) =>
+    [(key,val)] ++
+      (left.get.bind (.items)).or_else (list (tuple KEY VAL)).empty ++
+      (right.get.bind (.items)).or_else (list (tuple KEY VAL)).empty
+
+  min_key option KEY =>
+    left.get.bind (.min_key) .or_else key
+
+
+
+# Mutable_Tree_Map2 -- a mutable map using an AVL tree
+#
+private:public container.Mutable_Tree_Map2(
     LM  : mutate,
     KEY : property.orderable,
     VAL : Any                     ) ref : container.Mutable_Map KEY VAL
@@ -549,8 +547,8 @@ public container2 is
 
     # returns an empty tree of elements of type A.
     #
-    public fixed redef type.empty container2.Mutable_Tree_Map LM KEY VAL =>
-      container2.Mutable_Tree_Map LM KEY VAL
+    public fixed redef type.empty container.Mutable_Tree_Map2 LM KEY VAL =>
+      container.Mutable_Tree_Map2 LM KEY VAL
 
 
     # initialize a map from a Sequence of key value tuples
@@ -558,7 +556,7 @@ public container2 is
     # if the freeze argument is true, then the map is frozen
     # after being populated with the entries from the Sequence.
     #
-    module type.from_sequence(kvs Sequence (tuple KEY VAL), freeze bool) container2.Mutable_Tree_Map LM KEY VAL =>
+    module type.from_sequence(kvs Sequence (tuple KEY VAL), freeze bool) container.Mutable_Tree_Map2 LM KEY VAL =>
       new_map := empty
       kvs.for_each x->
         new_map.put x.0 x.1
@@ -569,25 +567,25 @@ public container2 is
       new_map
 
 
-    # initialize a Mutable_Tree_Map from data
+    # initialize a Mutable_Tree_Map2 from data
     #
     public type.from(data tuple KEY VAL
-                        | Sequence (tuple KEY VAL)) container2.Mutable_Tree_Map LM KEY VAL =>
-      container2
-        .Mutable_Tree_Map LM KEY VAL
+                        | Sequence (tuple KEY VAL)) container.Mutable_Tree_Map2 LM KEY VAL =>
+      container
+        .Mutable_Tree_Map2 LM KEY VAL
         .from data false
 
 
-    # initialize a Mutable_Tree_Map from data
+    # initialize a Mutable_Tree_Map2 from data
     #
     # if the freeze argument is true, then the map is frozen
     # after being populated with the entries from data.
     #
     public type.from(data tuple KEY VAL
-                        | Sequence (tuple KEY VAL), freeze bool) container2.Mutable_Tree_Map LM KEY VAL =>
+                        | Sequence (tuple KEY VAL), freeze bool) container.Mutable_Tree_Map2 LM KEY VAL =>
 
       match data
         t tuple =>
-          (container2.Mutable_Tree_Map LM KEY VAL).from_sequence [t] freeze
+          (container.Mutable_Tree_Map2 LM KEY VAL).from_sequence [t] freeze
         kvs Sequence =>
-          (container2.Mutable_Tree_Map LM KEY VAL).from_sequence kvs freeze
+          (container.Mutable_Tree_Map2 LM KEY VAL).from_sequence kvs freeze
