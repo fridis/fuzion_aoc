@@ -29,7 +29,7 @@ dec10 =>
 
     part2 =>
       input.foldf 1 e,a->
-        b := 256
+        b := 256; b0 := b.as_u16
         sz := b*a.length0
         a(p I : integer) => a[p>>8,p&255]
         robs Sequence u16 := a.index_pairs.filter (p->(p||>a.index[]) = "@") .map ||>x,y->(x<<8|y).as_u16 .force
@@ -60,7 +60,7 @@ dec10 =>
                 p2id[p] := n
                 ridcnt[r] := n+1
                 rid2p[r,n] := p
-                (p1.drop 1 ++ [p+b.as_u16,p-b.as_u16,p+1,p-1]) .as_array
+                (p1.drop 1 ++ [p+b0,p-b0,p+1,p-1]) .as_array
 
         robs2h(r) => r.indexed.foldf 0 ee,np->np||>n,p->ee*(n=0 ? 0 : ridcnt[n-1])+p2id[p]
         h2robs(hs i64) =>
@@ -71,7 +71,7 @@ dec10 =>
                    ([p]++s, hh/f)
                 .0
 
-        nx(r,d) => robs2h (r.map (p -> n := (p.as_i64+d).as_u16; if a n = "#" then p else n))
+        nx(r,d) => robs2h (r.map (p -> n := p.as_i64+d; if a n = "#" then p else n.as_u16))
 
         e*(((a_star i64 (robs2h robs)
                     (state -> h2robs state |> r->[nx r +b, nx r -b, nx r +1, nx r -1])
