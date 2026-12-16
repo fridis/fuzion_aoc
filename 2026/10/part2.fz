@@ -70,23 +70,22 @@ dec10 =>
 
         nx(r,d) => robs2h (r.map (p -> n := p.as_i64+d; if a n = "#" then p else n.as_u16))
 
-        e*(((a_star i64 (robs2h robs)
-                    (state -> h2robs state |> r->[nx r +256, nx r -256, nx r +1, nx r -1])
-                    (state -> h2robs state .foldf true (v,p->(v && a p = "S")))
-                    (_,_   -> 1)
-                    (state -> h2robs state .map p->heuristics[p] .max!)
-           )! .count)-1)
+        e*((a_star (robs2h robs)
+                   (state -> h2robs state |> r->[nx r +256, nx r -256, nx r +1, nx r -1])
+                   (state -> h2robs state .foldf true (v,p->(v && a p = "S")))
+                   (_,_   -> 1)
+                   (state -> h2robs state .map p->heuristics[p] .max!) !)
+              .count - 1)
 
     say "$part1:$part2"
 
 dec10
 
-a_star(T : property.orderable,
-       start T,
-       successors T->Sequence T,
-       is_goal T->bool,
-       cost (T,T)->N : numeric,
-       heuristic T -> N) option (Sequence T)
+a_star(start      T : property.orderable,
+       successors T -> Sequence T,
+       is_goal    T -> bool,
+       cost       (T,T) -> N : numeric,
+       heuristic  T -> N) option (Sequence T)
 =>
   lm : mutate is
   lm ! ()->
@@ -95,7 +94,7 @@ a_star(T : property.orderable,
     closed := lm.env.var (container.Set T) (container.ps_set T .empty)
 
     open_queue.put (N.zero, start) unit
-    for curg := open_queue.rem_min_key! .0
+    for curg := open_queue.remove_min! .0
         n    := curg.1
     while !is_goal n do
       g_n := prev_and_g.get n .bind (.1) .or_else 0
@@ -196,7 +195,7 @@ private:public container.Mutable_Tree_Map2(
     public min_key option KEY =>
       root.get.bind (.min_key)
 
-    public rem_min_key option (KEY, VAL) =>
+    public remove_min option (KEY, VAL) =>
       root.get.bind (.min_key) .bind (k -> remove k .bind v->(k,v))
 
     # freeze the map, such that it is no longer mutable afterwards
