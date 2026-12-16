@@ -29,14 +29,14 @@ dec10 =>
 
     part2 =>
       input.foldf 1 e,a->
-        w := a.length0
-        h := a.length1
+        b := 256
+        sz := b*a.length0
         a(p I : integer) => a[p>>8,p&255]
         robs Sequence u16 := a.index_pairs.filter (p->(p||>a.index[]) = "@") .map ||>x,y->(x<<8|y).as_u16 .force
 
-        goals := a.index_pairs.filter p->(p||>a.index[])="S" .map ||>x,y->256*x+y
-        heuristics := lm.env.new_array 256*w _->99
-        on(p) => [p-256,p-1,p+256,p+1]
+        goals := a.index_pairs.filter p->(p||>a.index[])="S" .map ||>x,y->b*x+y
+        heuristics := lm.env.new_array sz _->99
+        on(p) => [p-b,p-1,p+b,p+1]
 
         _ := (0..).reduce goals gs,n->
           gs1 := gs.flat_map p->
@@ -47,8 +47,8 @@ dec10 =>
               []
           if (gs1.is_empty) then abort gs1 else gs1
 
-        p2id := lm.env.new_array 256*w _->-1
-        rid2p := lm.env.new_array2 robs.count w*h/robs.count (u16 0xffff)
+        p2id := lm.env.new_array sz _->-1
+        rid2p := lm.env.new_array2 robs.count sz/robs.count (u16 0xffff)
         ridcnt := lm.env.new_array robs.count _->0
         robs.indexed.for_each ||>r,pos->
           _ := (0..).reduce (Sequence u16) [pos] ps,n->
@@ -60,7 +60,7 @@ dec10 =>
                 p2id[p] := n
                 ridcnt[r] := n+1
                 rid2p[r,n] := p
-                (p1.drop 1 ++ [p+256,p-256,p+1,p-1]) .as_array
+                (p1.drop 1 ++ [p+b.as_u16,p-b.as_u16,p+1,p-1]) .as_array
 
         robs2h(r) => r.indexed.foldf 0 ee,np->np||>n,p->ee*(n=0 ? 0 : ridcnt[n-1])+p2id[p]
         h2robs(hs i64) =>
@@ -74,8 +74,8 @@ dec10 =>
         nx(r,d) => robs2h (r.map (p -> n := (p.as_i64+d).as_u16; if a n = "#" then p else n))
 
         e*(((a_star i64 (robs2h robs)
-                    (state -> h2robs state |> r->[nx r +256, nx r -256, nx r +1, nx r -1])
-                    (state -> h2robs state .foldf true (b,p->(b && a p = "S")))
+                    (state -> h2robs state |> r->[nx r +b, nx r -b, nx r +1, nx r -1])
+                    (state -> h2robs state .foldf true (v,p->(v && a p = "S")))
                     (_,_   -> 1)
                     (state -> h2robs state .map p->heuristics[p] .max!)
            )! .count)-1)
