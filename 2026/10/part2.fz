@@ -16,7 +16,7 @@ dec10 =>
         a := lm.env.new_array2 w h "?"
         a.index_pairs.for_each ||>(x,y -> a[x,y] := a0[x,y])
         n(p) => [(p.0-1,p.1),(p.0,p.1-1),(p.0+1,p.1),(p.0,p.1+1)]
-        robs := a.index_pairs.filter (xy->(xy||>a.index[]) = "@")
+        robs := a.index_pairs.filter (p->(p||>a.index[]) = "@")
         nrobs := robs.count
         (1..).reduce (robs,(id (Sequence i64) [])) fs,n->
             ff := fs.0.flat_map f->
@@ -33,57 +33,53 @@ dec10 =>
         h := a0.length1
         a := lm.env.new_array2 w h "?"
         a.index_pairs.for_each ||>(x,y -> a[x,y] := a0[x,y])
-        robs Sequence u16 := a.index_pairs.filter (xy->(xy||>a.index[]) = "@") .map ||>x,y->(x<<8|y).as_u16 .force
+        a(p) => a[p>>8,p&255]
+        robs Sequence u16 := a.index_pairs.filter (p->(p||>a.index[]) = "@") .map ||>x,y->(x<<8|y).as_u16 .force
 
-        goals := a.index_pairs.filter xy->(xy||>a.index[])="S"
+        goals := a.index_pairs.filter p->(p||>a.index[])="S"
         heuristics := lm.env.new_array2 w h 999
         on(p) => [(p.0-1,p.1),(p.0,p.1-1),(p.0+1,p.1),(p.0,p.1+1)]
 
         _ := (0..).reduce goals gs,n->
-          gs1 := gs.flat_map xy->xy||>x,y->
+          gs1 := gs.flat_map p->p||>x,y->
             if n < heuristics[x,y] then
               heuristics[x,y] := n;
-              (on xy).filter (p -> c := a[p.0,p.1]; c="."||c="@"||c="S")
+              (on p).filter (q -> c := a[q.0,q.1]; c="."||c="@"||c="S")
             else
               []
           if (gs1.is_empty) then abort gs1 else gs1
 
-        xy2id := lm.env.new_array2 w h -1
-        rid2xy := lm.env.new_array2 robs.count w*h/robs.count (u16 0xffff)
+        p2id := lm.env.new_array 256*w _->-1
+        rid2p := lm.env.new_array2 robs.count w*h/robs.count (u16 0xffff)
         ridcnt := lm.env.new_array robs.count _->0
         robs.indexed.for_each ||>r,pos->
           _ := (0..).reduce (Sequence u16) [pos] ps,n->
-            p1 := ps.filter (xy -> x := xy>>8; y := xy&255; c := a[x,y]; (c="@" || c="." || c="S") && xy2id[x,y]=(-1))
+            p1 := ps.filter (p -> c := a p; (c="@" || c="." || c="S") && p2id[p] = -1)
                     .unique.force
             match p1.first
               nil => abort p1
-              xy u16 =>
-                x := xy>>8; y := xy&255
-                xy2id[x,y] := n
+              p u16 =>
+                p2id[p] := n
                 ridcnt[r] := n+1
-                rid2xy[r,n] := xy
-                (p1.drop 1 ++ [xy+256,xy-256,xy+1,xy-1]) .as_array
+                rid2p[r,n] := p
+                (p1.drop 1 ++ [p+256,p-256,p+1,p-1]) .as_array
 
-        robs2h(r) =>
-          r.indexed.foldf 0 ee,nxy->nxy||>n,xy->
-            f := n=0 ? 0 : ridcnt[n-1]
-            x := xy>>8; y := xy&255
-            ee*f+xy2id[x, y]
+        robs2h(r) => r.indexed.foldf 0 ee,np->np||>n,p->ee*(n=0 ? 0 : ridcnt[n-1])+p2id[p]
         h2robs(hs i64) =>
           robs.indexed.map ||>n,_->n .reverse .foldf (id (Sequence u16) [], hs) ee,r->
                    s,hh := ee
                    f := ridcnt[r]
-                   xy := rid2xy[r,hh%f]
-                   ([xy]++s, hh/f)
+                   p := rid2p[r,hh%f]
+                   ([p]++s, hh/f)
                 .0
 
-        nx(r,d) => robs2h (r.map (xy -> n := (xy.as_i64+d).as_u16; if a[n>>8,n&255] = "#" then xy else n))
+        nx(r,d) => robs2h (r.map (p -> n := (p.as_i64+d).as_u16; if a n = "#" then p else n))
 
         e*(((a_star i64 (robs2h robs)
                     (state -> h2robs state |> r->[nx r +256, nx r -256, nx r +1, nx r -1])
-                    (state -> h2robs state .foldf true (b,xy->(b && a[xy>>8,xy&255]="S")))
+                    (state -> h2robs state .foldf true (b,p->(b && a p = "S")))
                     (_,_   -> 1)
-                    (state -> h2robs state .map xy->heuristics[xy>>8,xy&255] .max!)
+                    (state -> h2robs state .map p->heuristics[p>>8,p&255] .max!)
            )! .count)-1)
 
     say "$part1:$part2"
