@@ -119,42 +119,6 @@ dec10 =>
 
 dec10
 
-a_star(LM: mutate,
-       T : property.orderable,
-       start T,
-       successors T->Sequence T,
-       is_goal T->bool,
-       c (T,T)->N : numeric,
-       h T -> N) option (Sequence T)
-=>
-
-  open_queue := container.Binary_Heap_Queue LM (T,N) .empty_by (.1)
-  closed := LM.env.var (container.Set T) (container.ps_set T .empty)
-  prev_and_g := container.Mutable_Tree_Map LM T (T, N) .empty
-
-  open_queue.enqueue (start, N.zero)
-  prev_and_g.put start (start, N.zero)
-
-  for curg := open_queue.dequeue!
-  while !is_goal curg.0 do
-    n,g_n := curg
-    closed <- closed.add n
-    successors n .for_each succ->
-      if !closed.contains succ then
-        tentative_g := g_n + c n succ
-        match prev_and_g[succ]
-          t tuple => if tentative_g < t.1 then
-                       prev_and_g.put succ (n, tentative_g)
-          nil     => prev_and_g.put succ (n, tentative_g)
-        f := tentative_g + h succ
-        open_queue.enqueue (succ, f)
-  else
-    (0..).reduce (id (Sequence T) [curg.0], curg.0) e,_->
-           match prev_and_g[e.1]
-             t tuple => if t.0=e.1 then abort e else (e.0 ++ [t.0], t.0)
-             nil => abort e
-         .0
-
 a_star1(LM: mutate,
        T : property.orderable,
        start T,
@@ -163,8 +127,6 @@ a_star1(LM: mutate,
        c (T,T)->N : numeric,
        h T -> N) option (Sequence T)
 =>
-
-  say "################### A*2 v1 ####################"
 
   open_queue := container.Binary_Heap_Queue LM (N,T) .empty_by (.0)
   closed := LM.env.var (container.Set T) (container.ps_set T .empty)
@@ -175,12 +137,8 @@ a_star1(LM: mutate,
 
   for mc := N.zero, curg.0
       curg := open_queue.dequeue!
-#      last_report := 1, report ? last_report*2 : last_report
-#      report := open_queue.size + prev_and_g.size + closed.size_option! > last_report
   while !is_goal curg.1 do
     if mc != curg.0 then say curg.0
-#    if report then
-#      say "sizes: $(open_queue.size) $(prev_and_g.size) $(closed.size_option)"
     f_n, n := curg
     ignore f_n
     g_n := (prev_and_g.get n)! .1
@@ -189,9 +147,7 @@ a_star1(LM: mutate,
       if !closed.contains succ then
         tentative_g := g_n + c n succ
         match prev_and_g[succ]
-          t tuple => # _ := open_queue.remove (t.1 + h succ, succ)
-#                     check old??
-                     if tentative_g < t.1 then
+          t tuple => if tentative_g < t.1 then
                        prev_and_g.put succ (n, tentative_g)
           nil     => prev_and_g.put succ (n, tentative_g)
         f := tentative_g + h succ
@@ -212,23 +168,17 @@ a_star2(LM: mutate,
        h T -> N) option (Sequence T)
 =>
 
-  say "################### A*2 v2 ####################"
-
   open_queue := container2.Mutable_Tree_Map LM (N,T) unit .empty
   closed := LM.env.var (container.Set T) (container.ps_set T .empty)
-  prev_and_g := container2.Mutable_Tree_Map LM T (T, N) .empty
+  prev_and_g := container.Mutable_Tree_Map LM T (T, N) .empty
 
   open_queue.put (N.zero, start) unit
   prev_and_g.put start (start, N.zero)
 
   for mc := N.zero, curg.0
       curg := open_queue.rem_min_key! .0
-#      last_report := 1, report ? last_report*2 : last_report
-#      report := open_queue.size + prev_and_g.size + closed.size_option! > last_report
   while !is_goal curg.1 do
     if mc != curg.0 then say curg.0
-#    if report then
-#      say "sizes: $(open_queue.size) $(prev_and_g.size) $(closed.size_option)"
     f_n, n := curg
     ignore f_n
     g_n := (prev_and_g.get n)! .1
@@ -237,9 +187,7 @@ a_star2(LM: mutate,
       if !closed.contains succ then
         tentative_g := g_n + c n succ
         match prev_and_g[succ]
-          t tuple => # _ := open_queue.remove (t.1 + h succ, succ)
-#                     check old??
-                     if tentative_g < t.1 then
+          t tuple => if tentative_g < t.1 then
                        prev_and_g.put succ (n, tentative_g)
           nil     => prev_and_g.put succ (n, tentative_g)
         f := tentative_g + h succ
