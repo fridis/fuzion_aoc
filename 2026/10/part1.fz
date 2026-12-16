@@ -1,0 +1,40 @@
+dec10 =>
+
+  input := io.stdin.read_string!
+             .split "\n\n"
+             .map (s->(s.codepoints ++ ["\n"]).force)
+             .map (f->w := f.find ["\n"] !; array2 w f.count/(w+1) x,y->f[y*(w+1)+x])
+             .force
+  say "ok"
+
+  lm : mutate is
+  lm ! ()->
+
+    show(a) =>
+      w := a.length0
+      h := a.length1
+      yap <| String.from <| (0..(h-1)).combine (0..(w-1)) y,x->[a[x,y]]++(x=w-1?["\n"]:[]) .flat_map id
+
+    part1 =>
+      input.foldf 1 e,a0->
+        w := a0.length0
+        h := a0.length1
+        a := lm.env.new_array2 w h "?"
+        a.index_pairs.for_each ||>(x,y -> a[x,y] := a0[x,y])
+        n(p) => [(p.0-1,p.1),(p.0,p.1-1),(p.0+1,p.1),(p.0,p.1+1)] .filter ||>x,y->(0 <= x < w && 0 <= y < h)
+        robots := a.index_pairs.filter (xy->(xy||>a.index[]) = "@")
+        nrobs := robots.count
+        say robots
+        (1..).reduce (robots,(id (Sequence i64) [])) fs,n->
+            ff0 := fs.0.flat_map f->
+                         (n f).filter ||>x,y->a[x,y]|>c->c="."||c="@"||c="S"
+            ff  := ff0.unique.force
+            fs.0.for_each ||>x,y->
+              a[x,y] := "§"
+            s := fs.1 ++ ff.filter ||>x,y->a[x,y]="S" .map _->n .force
+            if s.count>=nrobs then say "YEAH $s".bold.blue; abort (ff, s) else (ff, s)
+          .1.sum*e
+
+    part2 =>
+
+    say "part1:$part2"

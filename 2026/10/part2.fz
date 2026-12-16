@@ -1,0 +1,508 @@
+dec10 =>
+
+  input := io.stdin.read_string!
+             .split "\n\n"
+             .map (s->(s.codepoints ++ ["\n"]).force)
+             .map (f->w := f.find ["\n"] !; array2 w f.count/(w+1) x,y->f[y*(w+1)+x])
+             .force
+
+  lm : mutate is
+  lm ! ()->
+
+    part1 =>
+      input.foldf 1 e,a0->
+        w := a0.length0
+        h := a0.length1
+        a := lm.env.new_array2 w h "?"
+        a.index_pairs.for_each ||>(x,y -> a[x,y] := a0[x,y])
+        n(p) => [(p.0-1,p.1),(p.0,p.1-1),(p.0+1,p.1),(p.0,p.1+1)]
+        robs := a.index_pairs.filter (p->(p||>a.index[]) = "@")
+        nrobs := robs.count
+        (1..).reduce (robs,(id (Sequence i64) [])) fs,n->
+            ff := fs.0.flat_map f->
+                         (n f).filter ||>x,y->a[x,y]|>c->c="."||c="@"||c="S"
+                      .unique.force
+            fs.0.for_each ||>(x,y -> a[x,y] := "§")
+            s := fs.1 ++ ff.filter ||>x,y->a[x,y]="S" .map _->n .force
+            if s.count>=nrobs then abort (ff, s) else (ff, s)
+          .1.sum*e
+
+    part2 =>
+      input.foldf 1 e,a->
+        sz := 256*a.length0
+        a(p I : integer) => a[p>>8,p&255]
+        xys => a.index_pairs.map ||>x,y->(256*x+y).as_u16
+        robs  := xys.filter (p -> a p = "@") .force
+        goals := xys.filter (p -> a p = "S")
+        heuristics := lm.env.new_array sz _->99
+        _ := (0..).reduce goals gs,n->
+          gs1 := gs.flat_map p->
+            if n < heuristics[p] then
+              heuristics[p] := n;
+              [p-256,p-1,p+256,p+1].filter (q -> c := a q; c="."||c="@"||c="S")
+            else
+              []
+          if (gs1.is_empty) then abort gs1 else gs1
+
+        p2id := lm.env.new_array sz _->-1
+        rid2p := lm.env.new_array2 robs.count sz/robs.count (u16 0xffff)
+        ridcnt := lm.env.new_array robs.count _->0
+        robs.indexed.for_each ||>r,pos->
+          _ := (0..).reduce (Sequence u16) [pos] ps,n->
+            p1 := ps.filter (p -> c := a p; (c="@" || c="." || c="S") && p2id[p] = -1)
+                    .unique.force
+            match p1.first
+              nil => abort p1
+              p u16 =>
+                p2id[p] := n
+                ridcnt[r] := n+1
+                rid2p[r,n] := p
+                (p1.drop 1 ++ [p+256,p-256,p+1,p-1]) .as_array
+
+        robs2h(r) => r.indexed.foldf 0 ee,np->np||>n,p->ee*(n=0 ? 0 : ridcnt[n-1])+p2id[p]
+        h2robs(hs i64) =>
+          robs.indexed.map ||>n,_->n .reverse .foldf (id (Sequence u16) [], hs) ee,r->
+                   s,hh := ee
+                   f := ridcnt[r]
+                   p := rid2p[r,hh%f]
+                   ([p]++s, hh/f)
+                .0
+
+        nx(r,d) => robs2h (r.map (p -> n := p.as_i64+d; if a n = "#" then p else n.as_u16))
+
+        e*((a_star (robs2h robs)
+                   (state -> h2robs state |> r->[nx r +256, nx r -256, nx r +1, nx r -1])
+                   (state -> h2robs state .foldf true (v,p->(v && a p = "S")))
+                   (_,_   -> 1)
+                   (state -> h2robs state .map p->heuristics[p] .max!) !)
+              .count - 1)
+
+    say "$part1:$part2"
+
+dec10
+
+a_star(start      T : property.orderable,
+       successors T -> Sequence T,
+       is_goal    T -> bool,
+       cost       (T,T) -> N : numeric,
+       heuristic  T -> N) option (Sequence T)
+=>
+  lm : mutate is
+  lm ! ()->
+    open_queue := container.Mutable_Tree_Map2 lm (N,T) unit .empty
+    prev_and_g := container.Mutable_Tree_Map  lm T (T, N) .empty
+    closed := lm.env.var (container.Set T) (container.ps_set T .empty)
+
+    open_queue.put (N.zero, start) unit
+    for curg := open_queue.remove_min! .0
+        n    := curg.1
+    while !is_goal n do
+      g_n := prev_and_g.get n .bind (.1) .or_else 0
+      closed <- closed.add n
+      successors n .for_each succ->
+        if !closed.contains succ then
+          tentative_g := g_n + cost n succ
+          if !(prev_and_g[succ] >>? t->t.1<tentative_g)
+            prev_and_g.put succ (n, tentative_g)
+          f := tentative_g + heuristic succ
+          open_queue.put (f, succ) unit
+    until open_queue.is_empty then
+      option (Sequence T) nil
+    else
+      (0..).reduce (Sequence T) [n] e,_->
+              match prev_and_g[e.last!]
+                t tuple => e ++ [t.0]
+                nil     => abort e
+
+# Entry -- an entry of a mutable tree map
+#
+Entry(LM  : mutate, KEY : property.orderable, VAL : Any, key KEY, val VAL) ref is
+
+
+  # reference to the left subtree at this entry, or, if it is empty, nil
+  #
+  left := LM.env.var (option (Entry LM KEY VAL)) nil
+
+
+  # reference to the right subtree at this entry, or if it is empty, nil
+  #
+  right := LM.env.var (option (Entry LM KEY VAL)) nil
+
+
+  # height of the subtree whose root is this entry
+  #
+  height := LM.env.var i32 0
+
+
+  # get the value stored in this submap at key k, nil if k is not a key
+  # in this submap
+  #
+  get(k KEY) =>
+    if k < key
+      left.get.bind VAL (.get k)
+    else if key < k
+      right.get.bind VAL (.get k)
+    else
+      val
+
+
+  # get a sequence of all key/value pairs in this Entry
+  #
+  items Sequence (tuple KEY VAL) =>
+    [(key,val)] ++
+      (left.get.bind (.items)).or_else (list (tuple KEY VAL)).empty ++
+      (right.get.bind (.items)).or_else (list (tuple KEY VAL)).empty
+
+  min_key option KEY =>
+    left.get.bind (.min_key) .or_else key
+
+
+
+# Mutable_Tree_Map2 -- a mutable map using an AVL tree
+#
+private:public container.Mutable_Tree_Map2(
+    LM  : mutate,
+    KEY : property.orderable,
+    VAL : Any                     ) ref : container.Mutable_Map KEY VAL
+  is
+
+    # the root entry of this map
+    #
+    # mutable because this might change, for example when the key stored at the root
+    # is removed.
+    #
+    # if this map is empty, this is nil
+    #
+    root := LM.env.var (option (Entry LM KEY VAL)) nil
+
+
+    # returns the size of the map, i.e. the number of elements it contains
+    #
+    public redef size i64 =>
+      fold i64 0 ((i, _) -> i + 1)
+
+    public is_empty bool =>
+      !root.get
+
+    # get a sequence of all key/value pairs in this map
+    #
+    public redef items Sequence (tuple KEY VAL) =>
+      match root.get
+        e Entry => e.items
+        nil => []
+
+
+    public min_key option KEY =>
+      root.get.bind (.min_key)
+
+    public remove_min option (KEY, VAL) =>
+      root.get.bind (.min_key) .bind (k -> remove k .bind v->(k,v))
+
+    # freeze the map, such that it is no longer mutable afterwards
+    #
+    public freeze unit =>
+      if root.open
+        root.close
+
+      fold unit ((_, x) ->
+        if x.left.open
+          x.left.close
+
+        if x.right.open
+          x.right.close
+
+        unit)
+
+
+    # get the value stored in this map at key k, nil if k is not
+    # contained in this map
+    #
+    public redef get(k KEY) option VAL =>
+      root.get.bind (.get k)
+
+
+    # add the mapping k -> v as a new entry to this map
+    #
+    public redef put(k KEY, v VAL) unit =>
+      _ := replace k v
+
+    # add the mapping k -> v as a new entry to this map
+    #
+    # returns the value that k previously mapped to, or nil if
+    # k was not yet contained in this map
+    #
+    public replace(k KEY, v VAL) option VAL =>
+      # helper feature to add a mapping to this map. this feature
+      # additionally takes the node we are currently working at, and
+      # also returns any new node, or the reference to the existing
+      # node that was worked on.
+      #
+      # in this step, the helper feature to actually add the mapping
+      # is called first. then the AVL rebalancing is done
+      #
+      put_recursively(node option (Entry LM KEY VAL)) tuple (option (Entry LM KEY VAL)) (option VAL) =>
+        new_node, old_val := insert_or_modify_entries node
+        (rebalance new_node, old_val)
+
+
+      # helper feature to add a mapping to this map. this feature
+      # additionally takes the node we are currently working at, and
+      # also returns any new node, or the reference to the existing
+      # node that was worked on.
+      #
+      # in this step, the actual addition of the mapping to the binary
+      # tree is done, but this might violate the AVL invariants.
+      #
+      insert_or_modify_entries(node option (Entry LM KEY VAL)) tuple (option (Entry LM KEY VAL)) (option VAL) =>
+        match node
+          nil =>
+            new_node := Entry LM _ _ k v
+            (option new_node, option VAL nil)
+          e Entry =>
+            if k < e.key
+              node0, old_val := put_recursively e.left.get
+              e.left <- node0
+              (option e, old_val)
+            else if e.key < k
+              node0, old_val := put_recursively e.right.get
+              e.right <- node0
+              (option e, old_val)
+            else
+              old_val := e.val
+              new_node := Entry LM _ _ k v
+              new_node.left <- e.left.get
+              new_node.right <- e.right.get
+              (option new_node, option old_val)
+
+
+      new_root, old := put_recursively root.get
+      root <- new_root
+      old
+
+
+    # remove the mapping from k to some value from this map
+    #
+    # returns the value that k previously mapped to, or nil if
+    # no mapping was actually removed
+    #
+    public redef remove(key KEY) option VAL =>
+      # helper feature to remove a mapping from this map. this feature
+      # additionally takes the node we are currently working at, and
+      # also returns the reference to the node that was worked on.
+      #
+      # in this step, the helper feature to actually remove the
+      # mapping is called first. then the AVL rebalancing is done
+      #
+      remove_recursively(k KEY, node option (Entry LM KEY VAL)) tuple (option (Entry LM KEY VAL)) (option VAL) =>
+        new_node, old_val := remove_or_modify_entries k node
+        (rebalance new_node, old_val)
+
+
+      # search the subtree whose root is the given node for its minimal
+      # node and return it
+      #
+      # minimal here means the node with the smallest key, by the given
+      # ordering of the keys
+      #
+      minimum(node option (Entry LM KEY VAL)) option (Entry LM KEY VAL) =>
+        node.bind e->
+          e.left.get ? nil => e
+                     | l Entry => minimum l
+
+
+      # helper feature to remove a mapping from this map. this feature
+      # additionally takes the node we are currently working at, and
+      # also returns the reference to the node that was worked on.
+      #
+      # in this step, the actual removal of the mapping from the binary
+      # tree is done, but this might violate the AVL invariants.
+      #
+      remove_or_modify_entries(k KEY, node option (Entry LM KEY VAL)) tuple (option (Entry LM KEY VAL)) (option VAL) =>
+        match node
+          nil => (option (Entry LM KEY VAL) nil, option VAL nil)
+          e Entry =>
+            if k < e.key
+              n, old_val := remove_recursively k e.left.get
+              e.left <- n
+              (option e, old_val)
+            else if e.key < k
+              n, old_val := remove_recursively k e.right.get
+              e.right <- n
+              (option e, old_val)
+            else
+              old_val := e.val
+              match e.left.get
+                nil => (e.right.get, option old_val)
+                l Entry =>
+                  match e.right.get
+                    nil   => (option l, option old_val)
+                    Entry =>
+                      m := minimum e.right.get
+
+                      new_node := Entry LM _ _ m.or_panic.key m.or_panic.val
+                      new_node.left <- l
+
+                      nr, old_val0 := remove_recursively m.or_panic.key e.right.get
+                      new_node.right <- nr
+                      (option new_node, option old_val0)
+
+
+      new_root, old := remove_recursively key root.get
+      root <- new_root
+      old
+
+
+    # rebalances a tree whose AVL invariants might be violated
+    #
+    # this determines the balance factor of the given node and applies
+    # the appropriate rotations
+    #
+    rebalance(node option (Entry LM KEY VAL)) =>
+      # returns the height of the subtree whose root is the given
+      # node, or -1 if an empty subtree is given
+      #
+      height(n option (Entry LM KEY VAL)) =>
+        match n
+          nil => -1
+          e Entry => e.height.get
+
+
+      # returns the (AVL) balance factor of the given node, or
+      # 0 if a nil node is given
+      #
+      balance_factor(n option (Entry LM KEY VAL)) =>
+        match n
+          nil => 0
+          e Entry => (height e.right.get) - (height e.left.get)
+
+
+      # recalculates and updates the heights of the subtrees in the
+      # subtree whose root is the given node
+      #
+      fix_height(n option (Entry LM KEY VAL)) =>
+        _ := n.bind e->
+          lh := height e.left.get
+          rh := height e.right.get
+
+          e.height <- (if lh > rh then lh else rh) + 1
+
+
+      # rotate right at the given node
+      #
+      rotate_right(n option (Entry LM KEY VAL)) =>
+        # because this feature is only called when the tree is out of balance,
+        # i.e. the left subtree has more nodes than the right one, we can safely
+        # assume here that node and node.left are not nil.
+        l := n.or_panic.left.get
+
+        n.or_panic.left <- l.or_panic.right.get
+        l.or_panic.right <- n
+
+        fix_height n
+        fix_height l
+
+        l
+
+
+      # rotate left at the given node
+      #
+      rotate_left(n option (Entry LM KEY VAL)) =>
+        # because this feature is only called when the tree is out of balance,
+        # i.e. the right subtree has more nodes than the left one, we can safely
+        # assume here that node and node.right are not nil.
+        r := n.or_panic.right.get
+
+        n.or_panic.right <- r.or_panic.left.get
+        r.or_panic.left <- n
+
+        fix_height n
+        fix_height r
+
+        r
+
+
+      # rebalance is called when nodes might have been inserted or deleted.
+      # this means that the heights of the nodes potentially changed, thus
+      # we need to recalculate them.
+      fix_height node
+
+      bf := balance_factor node
+
+      if bf < -1
+        # we can safely do node.or_panic here because if node was empty,
+        # its balance factor would be 0.
+        if balance_factor node.or_panic.left.get <= 0
+          rotate_right node
+        else
+          node.or_panic.left <- rotate_left node.or_panic.left.get
+          rotate_right node
+      else if bf > 1
+        # we can safely do node.or_panic here because if node was empty,
+        # its balance factor would be 0.
+        if balance_factor node.or_panic.right.get >= 0
+          rotate_left node
+        else
+          node.or_panic.right <- rotate_right node.or_panic.right.get
+          rotate_left node
+      else
+        # do nothing
+        node
+
+
+    # perform an in-order traversal of the tree and process the entries
+    # encountered using the initial value init and the combinator feature
+    # f. the latter takes the last result of the computation and the node
+    # currently visited and combines this information in some way.
+    #
+    fold(B : Any, init B, f (B, Entry LM KEY VAL) -> B) =>
+      fold0(init B, node option (Entry LM KEY VAL)) =>
+        node ? nil => fold0.this.init
+             | n Entry => fold0 (f (fold0 fold0.this.init n.left.get) n) n.right.get
+
+      fold0 init root.get
+
+
+    # returns an empty tree of elements of type A.
+    #
+    public fixed redef type.empty container.Mutable_Tree_Map2 LM KEY VAL =>
+      container.Mutable_Tree_Map2 LM KEY VAL
+
+
+    # initialize a map from a Sequence of key value tuples
+    #
+    # if the freeze argument is true, then the map is frozen
+    # after being populated with the entries from the Sequence.
+    #
+    module type.from_sequence(kvs Sequence (tuple KEY VAL), freeze bool) container.Mutable_Tree_Map2 LM KEY VAL =>
+      new_map := empty
+      kvs.for_each x->
+        new_map.put x.0 x.1
+
+      if freeze
+        new_map.freeze
+
+      new_map
+
+
+    # initialize a Mutable_Tree_Map2 from data
+    #
+    public type.from(data tuple KEY VAL
+                        | Sequence (tuple KEY VAL)) container.Mutable_Tree_Map2 LM KEY VAL =>
+      container
+        .Mutable_Tree_Map2 LM KEY VAL
+        .from data false
+
+
+    # initialize a Mutable_Tree_Map2 from data
+    #
+    # if the freeze argument is true, then the map is frozen
+    # after being populated with the entries from data.
+    #
+    public type.from(data tuple KEY VAL
+                        | Sequence (tuple KEY VAL), freeze bool) container.Mutable_Tree_Map2 LM KEY VAL =>
+
+      match data
+        t tuple =>
+          (container.Mutable_Tree_Map2 LM KEY VAL).from_sequence [t] freeze
+        kvs Sequence =>
+          (container.Mutable_Tree_Map2 LM KEY VAL).from_sequence kvs freeze
