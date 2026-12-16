@@ -91,37 +91,32 @@ a_star(T : property.orderable,
        cost (T,T)->N : numeric,
        heuristic T -> N) option (Sequence T)
 =>
-
   lm : mutate is
   lm ! ()->
     open_queue := container.Mutable_Tree_Map2 lm (N,T) unit .empty
+    prev_and_g := container.Mutable_Tree_Map  lm T (T, N) .empty
     closed := lm.env.var (container.Set T) (container.ps_set T .empty)
-    prev_and_g := container.Mutable_Tree_Map lm T (T, N) .empty
 
     open_queue.put (N.zero, start) unit
-    prev_and_g.put start (start, N.zero)
-
     for curg := open_queue.rem_min_key! .0
-    while !is_goal curg.1 do
-      f_n, n := curg
-      ignore f_n
-      g_n := (prev_and_g.get n)! .1
+        n    := curg.1
+    while !is_goal n do
+      g_n := prev_and_g.get n .bind (.1) .or_else 0
       closed <- closed.add n
       successors n .for_each succ->
         if !closed.contains succ then
           tentative_g := g_n + cost n succ
-          match prev_and_g[succ]
-            t tuple => if tentative_g < t.1 then
-                         prev_and_g.put succ (n, tentative_g)
-            nil     => prev_and_g.put succ (n, tentative_g)
+          if !(prev_and_g[succ] >>? t->t.1<tentative_g)
+            prev_and_g.put succ (n, tentative_g)
           f := tentative_g + heuristic succ
           open_queue.put (f, succ) unit
+    until open_queue.is_empty then
+      option (Sequence T) nil
     else
-      (0..).reduce (id (Sequence T) [curg.1], curg.1) e,_->
-             t := prev_and_g[e.1]!
-             if t.0=e.0.last! then abort e
-                              else (e.0 ++ [t.0], t.0)
-           .0
+      (0..).reduce (Sequence T) [n] e,_->
+              match prev_and_g[e.last!]
+                t tuple => e ++ [t.0]
+                nil     => abort e
 
 # Entry -- an entry of a mutable tree map
 #
@@ -190,6 +185,8 @@ private:public container.Mutable_Tree_Map2(
     public redef size i64 =>
       fold i64 0 ((i, _) -> i + 1)
 
+    public is_empty bool =>
+      !root.get
 
     # get a sequence of all key/value pairs in this map
     #
