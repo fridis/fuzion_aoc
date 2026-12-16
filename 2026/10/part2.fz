@@ -29,20 +29,17 @@ dec10 =>
 
     part2 =>
       input.foldf 1 e,a->
-        h := 256
-        sz := h*a.length0
+        sz := 256*a.length0
         a(p I : integer) => a[p>>8,p&255]
-        robs Sequence u16 := a.index_pairs.filter (p->(p||>a.index[]) = "@") .map ||>x,y->(x<<8|y).as_u16 .force
-
-        goals := a.index_pairs.filter p->(p||>a.index[])="S" .map ||>x,y->h*x+y
+        xys => a.index_pairs.map ||>x,y->(256*x+y).as_u16
+        robs  := xys.filter (p -> a p = "@") .force
+        goals := xys.filter (p -> a p = "S")
         heuristics := lm.env.new_array sz _->99
-        on(p) => [p-h,p-1,p+h,p+1]
-
         _ := (0..).reduce goals gs,n->
           gs1 := gs.flat_map p->
             if n < heuristics[p] then
               heuristics[p] := n;
-              (on p).filter (q -> c := a q; c="."||c="@"||c="S")
+              [p-256,p-1,p+256,p+1].filter (q -> c := a q; c="."||c="@"||c="S")
             else
               []
           if (gs1.is_empty) then abort gs1 else gs1
@@ -74,7 +71,7 @@ dec10 =>
         nx(r,d) => robs2h (r.map (p -> n := p.as_i64+d; if a n = "#" then p else n.as_u16))
 
         e*(((a_star i64 (robs2h robs)
-                    (state -> h2robs state |> r->[nx r +h, nx r -h, nx r +1, nx r -1])
+                    (state -> h2robs state |> r->[nx r +256, nx r -256, nx r +1, nx r -1])
                     (state -> h2robs state .foldf true (v,p->(v && a p = "S")))
                     (_,_   -> 1)
                     (state -> h2robs state .map p->heuristics[p] .max!)
