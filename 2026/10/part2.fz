@@ -3,7 +3,8 @@ dec10 =>
   input := io.stdin.read_string!
              .split "\n\n"
              .map (s->(s.codepoints ++ ["\n"]).force)
-             .map (f->w := f.find ["\n"] !; array2 w f.count/(w+1) x,y->f[y*(w+1)+x])
+             .map (f->w := f.find ["\n"] !; array2 w f.count/(w+1) x,y->
+                                              f[y*(w+1)+x])
              .force
 
   lm : mutate is
@@ -20,7 +21,7 @@ dec10 =>
         nrobs := robs.count
         (1..).reduce (robs,(id (Sequence i64) [])) fs,n->
             ff := fs.0.flat_map f->
-                         (n f).filter ||>x,y->a[x,y]|>c->c="."||c="@"||c="S"
+                        (n f).filter ||>x,y->a[x,y]|>c->c="."||c="@"||c="S"
                       .unique.force
             fs.0.for_each ||>(x,y -> a[x,y] := "§")
             s := fs.1 ++ ff.filter ||>x,y->a[x,y]="S" .map _->n .force
@@ -39,7 +40,8 @@ dec10 =>
           gs1 := gs.flat_map p->
             if n < heuristics[p] then
               heuristics[p] := n;
-              [p-256,p-1,p+256,p+1].filter (q -> c := a q; c="."||c="@"||c="S")
+              [p-256,p-1,p+256,p+1].filter q->
+                                      c:=a q; c="."||c="@"||c="S"
             else
               []
           if (gs1.is_empty) then abort gs1 else gs1
@@ -49,7 +51,8 @@ dec10 =>
         ridcnt := lm.env.new_array robs.count _->0
         robs.indexed.for_each ||>r,pos->
           _ := (0..).reduce (Sequence u16) [pos] ps,n->
-            p1 := ps.filter (p -> c := a p; (c="@" || c="." || c="S") && p2id[p] = -1)
+            p1 := ps.filter p->
+                       c := a p; (c="@" || c="." || c="S") && p2id[p] = -1
                     .unique.force
             match p1.first
               nil => abort p1
@@ -59,23 +62,27 @@ dec10 =>
                 rid2p[r,n] := p
                 (p1.drop 1 ++ [p+256,p-256,p+1,p-1]) .as_array
 
-        robs2h(r) => r.indexed.foldf 0 ee,np->np||>n,p->ee*(n=0 ? 0 : ridcnt[n-1])+p2id[p]
+        robs2h(r) => r.indexed.foldf 0 ee,np->np||>n,p->
+                                ee*(n=0 ? 0 : ridcnt[n-1])+p2id[p]
         h2robs(hs i64) =>
-          robs.indexed.map ||>n,_->n .reverse .foldf (id (Sequence u16) [], hs) ee,r->
+          robs.indexed.map ||>n,_->n .reverse
+              .foldf (id (Sequence u16) [], hs) ee,r->
                    s,hh := ee
                    f := ridcnt[r]
                    p := rid2p[r,hh%f]
                    ([p]++s, hh/f)
                 .0
 
-        nx(r,d) => robs2h (r.map (p -> n := p.as_i64+d; if a n = "#" then p else n.as_u16))
+        nx(r,d) => robs2h (r.map p->
+                     n := p.as_i64+d; if a n = "#" then p else n.as_u16)
 
-        e*((a_star (robs2h robs)
-                   (state -> h2robs state |> r->[nx r +256, nx r -256, nx r +1, nx r -1])
-                   (state -> h2robs state .foldf true (v,p->(v && a p = "S")))
-                   (_,_   -> 1)
-                   (state -> h2robs state .map p->heuristics[p] .max!) !)
-              .count - 1)
+        e*((a_star
+              (robs2h robs)
+              (s -> h2robs s |> r->[nx r +256,nx r -256,nx r +1,nx r -1])
+              (s -> h2robs s .foldf true (v,p->(v && a p = "S")))
+              (_,_   -> 1)
+              (s -> h2robs s .map p->heuristics[p] .max!) !)
+            .count - 1)
 
     say "$part1:$part2"
 
@@ -94,8 +101,7 @@ a_star(start      T : property.orderable,
     closed := lm.env.var (container.Set T) (container.ps_set T .empty)
 
     open_queue.put (N.zero, start) unit
-    for curg := open_queue.remove_min! .0
-        n    := curg.1
+    for n := open_queue.remove_min! .0.1
     while !is_goal n do
       g_n := prev_and_g.get n .bind (.1) .or_else 0
       closed <- closed.add n
