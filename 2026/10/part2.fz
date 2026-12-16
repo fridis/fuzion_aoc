@@ -37,13 +37,13 @@ dec10 =>
         robs Sequence u16 := a.index_pairs.filter (p->(p||>a.index[]) = "@") .map ||>x,y->(x<<8|y).as_u16 .force
 
         goals := a.index_pairs.filter p->(p||>a.index[])="S"
-        heuristics := lm.env.new_array2 w h 999
+        heuristics := lm.env.new_array 256*w h
         on(p) => [(p.0-1,p.1),(p.0,p.1-1),(p.0+1,p.1),(p.0,p.1+1)]
 
         _ := (0..).reduce goals gs,n->
-          gs1 := gs.flat_map p->p||>x,y->
-            if n < heuristics[x,y] then
-              heuristics[x,y] := n;
+          gs1 := gs.flat_map p->
+            if n < heuristics[p] then
+              heuristics[p] := n;
               (on p).filter (q -> c := a[q.0,q.1]; c="."||c="@"||c="S")
             else
               []
@@ -79,7 +79,7 @@ dec10 =>
                     (state -> h2robs state |> r->[nx r +256, nx r -256, nx r +1, nx r -1])
                     (state -> h2robs state .foldf true (b,p->(b && a p = "S")))
                     (_,_   -> 1)
-                    (state -> h2robs state .map p->heuristics[p>>8,p&255] .max!)
+                    (state -> h2robs state .map p->heuristics[p] .max!)
            )! .count)-1)
 
     say "$part1:$part2"
