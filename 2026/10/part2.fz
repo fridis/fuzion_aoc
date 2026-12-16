@@ -51,7 +51,7 @@ dec10 =>
         say "ROBOTS: $robots"
 
         goals := a.index_pairs.filter xy->(xy||>a.index[])="S"
-        heuristics := lm.env.new_array2 w h 99
+        heuristics := lm.env.new_array2 w h 999
         on(p) => [(p.0-1,p.1),(p.0,p.1-1),(p.0+1,p.1),(p.0,p.1+1)]
 
         _ := (0..).reduce goals gs,n->
