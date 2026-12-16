@@ -5,20 +5,9 @@ dec10 =>
              .map (s->(s.codepoints ++ ["\n"]).force)
              .map (f->w := f.find ["\n"] !; array2 w f.count/(w+1) x,y->f[y*(w+1)+x])
              .force
-  say "ok"
 
   lm : mutate is
   lm ! ()->
-
-    show(a) =>
-      w := a.length0
-      h := a.length1
-      yap <| String.from <| (0..(h-1)).combine (0..(w-1)) y,x->[a[x,y]]++(x=w-1?["\n"]:[]) .flat_map id
-
-    show(a,xy2id) =>
-      w := a.length0
-      h := a.length1
-      yap <| (0..(h-1)).combine (0..(w-1)) y,x->[xy2id[x,y]=(-1)?" "+a[x,y]+" ":($xy2id[x,y]).pad_center 3]++(x=w-1?["\n"]:[]) .flat_map id .as_string ""
 
     part1 =>
       input.foldf 1 e,a0->
@@ -29,15 +18,13 @@ dec10 =>
         n(p) => [(p.0-1,p.1),(p.0,p.1-1),(p.0+1,p.1),(p.0,p.1+1)] .filter ||>x,y->(0 <= x < w && 0 <= y < h)
         robots := a.index_pairs.filter (xy->(xy||>a.index[]) = "@")
         nrobs := robots.count
-        say robots
         (1..).reduce (robots,(id (Sequence i64) [])) fs,n->
-            ff0 := fs.0.flat_map f->
+            ff := fs.0.flat_map f->
                          (n f).filter ||>x,y->a[x,y]|>c->c="."||c="@"||c="S"
-            ff  := ff0.unique.force
-            fs.0.for_each ||>x,y->
-              a[x,y] := "§"
+                      .unique.force
+            fs.0.for_each ||>(x,y -> a[x,y] := "§")
             s := fs.1 ++ ff.filter ||>x,y->a[x,y]="S" .map _->n .force
-            if s.count>=nrobs then say "YEAH $s".bold.blue; abort (ff, s) else (ff, s)
+            if s.count>=nrobs then abort (ff, s) else (ff, s)
           .1.sum*e
 
     part2 =>
@@ -46,9 +33,7 @@ dec10 =>
         h := a0.length1
         a := lm.env.new_array2 w h "?"
         a.index_pairs.for_each ||>(x,y -> a[x,y] := a0[x,y])
-        if (!true) show a
         robots Sequence u16 := a.index_pairs.filter (xy->(xy||>a.index[]) = "@") .map ||>x,y->(x<<8|y).as_u16 .force
-        say "ROBOTS: $robots"
 
         goals := a.index_pairs.filter xy->(xy||>a.index[])="S"
         heuristics := lm.env.new_array2 w h 999
@@ -62,8 +47,6 @@ dec10 =>
             else
               []
           if (gs1.is_empty) then abort gs1 else gs1
-
-        if (!false) show a heuristics
 
         xy2id := lm.env.new_array2 w h -1
         rid2xy := lm.env.new_array2 robots.count w*h/robots.count (u16 0xffff)
@@ -82,7 +65,6 @@ dec10 =>
                 ridcnt[r] := n+1
                 rid2xy[r,n] := xy
                 (p1.drop 1 ++ [xy+256,xy-256,xy+1,xy-1]) .as_array
-#        if (!false) show a xy2id
 
         robots2hash(r) =>
           res := r.indexed.foldf 0 ee,nxy->nxy||>n,xy->
@@ -93,10 +75,7 @@ dec10 =>
               ee*f+xy2id[x, y]
             else
               panic "RID: $rid $(ridcnt[n])"
-#          if hash2robots res != r then say "hash $res wrong: $(hash2robots res) != $r"
           res
-
-        maxHash => ridcnt.as_list.product
 
         hash2robots(hs i64) =>
           robots.indexed.map ||>n,_->n .reverse .foldf (id (Sequence u16) [], hs) ee,r->
@@ -106,83 +85,20 @@ dec10 =>
                    ([xy]++s, hh/f)
                 .0
 
-        Node(s i64, p lm.var i64) ref is
-
-        t0 := time.Monotonic.env.read
-        if false
-         say <| panic
-          .try i64 ()->
-            s0 container.Set i64 := container.ps_set i64 .empty
-            say s0.dynamic_type
-#            done := lm.env.var (container.Set i64) (container.ps_set i64 .empty)
-            closed := lm.env.var (container.Set i64) (container.ps_set i64 .empty)
-            prev := lm.env.var (container.ps_map i64 i64 .empty)
-#            prevv := lm.env.var (container.ps_map i64 Node .empty)
-##            prevv := lm.env.new_array maxHash _->-1
-            open := lm.env.new_array 1000 i->(container.expanding_array (i64,i64        ) .empty)
-            add_to_set(pr, state, cost) =>
-             if !closed.contains state then
-               if pr != state then
-#              if !done.contains state then
-#                done <- done.add state
-                if pr != -1
-                  if state = pr then say "state = pr $state $pr"
-                  if !prev[state] then
-                    prev <- prev.put state pr
-##                prevv[state] := pr
-
-                estimate := cost + (hash2robots state).map xy->heuristics[xy/256,xy%256] .max!
-                if (hash2robots state).foldf true (b,xy->(b && a[xy/256,xy%256]="S")) then
-##                  l := (0..) .reduce ([state] ++ [],state) ls,lll->
-##                              say "TRACE BACK: $lll: $ls"
-##                              if lll>100 then abort ls else
-##                               p := prevv[ls.1]
-##                               if p = -1
-##                                 abort ls
-##                               else
-##                                 (ls.0 ++ [p], p)
-##                             .0
-##                  say (l.map (hx->hash2robots hx .map xy->"$(xy&255),$(xy/256)"))
-##                  say "UNIQUE COUNT: $(l.unique.count)"
-##                  say "UNIQUE COUNT 2: $(l.map (hx->hash2robots hx .map xy->"$(xy&255),$(xy/256)") .unique.count)"
-                  panic $cost
-                if !open[estimate].contains (cost, state) then
-                  open[estimate] := open[estimate].add (cost, state)
-            add_to_set -1 (robots2hash robots) 0
-            indices := lm.env.new_array 1000 _->0
-#            (0..).for_each n->
-            do
-                m := (0..) .filter mm->open[mm].length>indices[mm] .first!
-                i := indices[m]
-                indices[m] := i+1
-                c,s := open[m][i]
-                if (hash2robots s).foldf true (b,xy->(b && a[xy/256,xy%256]="S")) then
-                  panic "$c"
-#                if !closed.contains s then
-#                  closed <- closed.add s
-                add_to_set s ((hash2robots s).map (go +256) |> robots2hash) c+1
-                add_to_set s ((hash2robots s).map (go -256) |> robots2hash) c+1
-                add_to_set s ((hash2robots s).map (go   -1) |> robots2hash) c+1
-                add_to_set s ((hash2robots s).map (go   +1) |> robots2hash) c+1
-            panic "?!?"
-          .catch i->
-            say "$i $(e*i.parse_i64!)"
-            e*i.parse_i64!
-
         at(xy) => a[xy>>8,xy&0xff]
         go(d,xy) => if at (xy.as_i64+d).as_u16 = "#" then xy else (xy.as_i64+d).as_u16
 
         t1 := time.Monotonic.env.read
         r1 :=(true
             ? 0
-            : (  ((a_star lm i64 (robots2hash robots)
-                          (p->[((hash2robots p).map (go +256) |> robots2hash),
-                               ((hash2robots p).map (go -256) |> robots2hash),
-                               ((hash2robots p).map (go   +1) |> robots2hash),
-                               ((hash2robots p).map (go   -1) |> robots2hash) ])
-                          (state -> /* say (hash2robots state); */  (hash2robots state).foldf true (b,xy->(b && a[xy/256,xy%256]="S")))
-                          _,_->1
-                          (state -> (hash2robots state).map xy->heuristics[xy/256,xy%256] .max!)
+            : (  ((a_star1 lm i64 (robots2hash robots)
+                           (p->[((hash2robots p).map (go +256) |> robots2hash),
+                                ((hash2robots p).map (go -256) |> robots2hash),
+                                ((hash2robots p).map (go   +1) |> robots2hash),
+                                ((hash2robots p).map (go   -1) |> robots2hash) ])
+                           (state -> /* say (hash2robots state); */  (hash2robots state).foldf true (b,xy->(b && a[xy/256,xy%256]="S")))
+                           _,_->1
+                           (state -> (hash2robots state).map xy->heuristics[xy/256,xy%256] .max!)
               )! .count)-1)
              )
         t2 := time.Monotonic.env.read
@@ -196,26 +112,11 @@ dec10 =>
                            (state -> (hash2robots state).map xy->heuristics[xy/256,xy%256] .max!)
               )! .count)-1)
         t3 := time.Monotonic.env.read
-        say "time old $(t1-t0) a_star $(t2-t1) $r1 a_star2 $(t3-t2) $r2"
+        say "time a_star $(t2-t1) $r1 a_star2 $(t3-t2) $r2"
         e*if true then r2 else r1
 
-    say "part1:$part2"
+    say "$part1:$part2"
 
-    say "checking N=2 grid"
-    N := 2
-    say <| a_star lm (i64,i64) (0,0) (p->
-                    [(p.0+1,p.1),(p.0,p.1-1),(p.0-1,p.1),(p.0,p.1+1)].filter (q->(0<=q.0<=N) && (0<=q.1<=N) && ((q.0&q.1&1)=0)))
-                  p->p=(N,N)
-                  p1,p2->1
-                  p->((N+1-p.0)**2+(N+1-p.1)**2).as_f64.square_root.as_i64
-
-    say "checking N=20 grid"
-    M := 10
-    say <| a_star lm (i64,i64) (0,0) (p->
-                    [(p.0+1,p.1),(p.0,p.1-1),(p.0-1,p.1),(p.0,p.1+1)].filter (q->(0<=q.0<=M) && (0<=q.1<=M) && ((q.0&q.1&1)=0)))
-                  p->p=(M,M)
-                  p1,p2->1
-                  p->((M+1-p.0)**2+(M+1-p.1)**2).as_f64.square_root.as_i64
 dec10
 
 a_star(LM: mutate,
@@ -254,6 +155,54 @@ a_star(LM: mutate,
              nil => abort e
          .0
 
+a_star1(LM: mutate,
+       T : property.orderable,
+       start T,
+       successors T->Sequence T,
+       is_goal T->bool,
+       c (T,T)->N : numeric,
+       h T -> N) option (Sequence T)
+=>
+
+  say "################### A*2 v1 ####################"
+
+  open_queue := container.Binary_Heap_Queue LM (N,T) .empty_by (.0)
+  closed := LM.env.var (container.Set T) (container.ps_set T .empty)
+  prev_and_g := container2.Mutable_Tree_Map LM T (T, N) .empty
+
+  open_queue.enqueue (N.zero, start)
+  prev_and_g.put start (start, N.zero)
+
+  for mc := N.zero, curg.0
+      curg := open_queue.dequeue!
+#      last_report := 1, report ? last_report*2 : last_report
+#      report := open_queue.size + prev_and_g.size + closed.size_option! > last_report
+  while !is_goal curg.1 do
+    if mc != curg.0 then say curg.0
+#    if report then
+#      say "sizes: $(open_queue.size) $(prev_and_g.size) $(closed.size_option)"
+    f_n, n := curg
+    ignore f_n
+    g_n := (prev_and_g.get n)! .1
+    closed <- closed.add n
+    successors n .for_each succ->
+      if !closed.contains succ then
+        tentative_g := g_n + c n succ
+        match prev_and_g[succ]
+          t tuple => # _ := open_queue.remove (t.1 + h succ, succ)
+#                     check old??
+                     if tentative_g < t.1 then
+                       prev_and_g.put succ (n, tentative_g)
+          nil     => prev_and_g.put succ (n, tentative_g)
+        f := tentative_g + h succ
+        open_queue.enqueue (f, succ)
+  else
+    (0..).reduce (id (Sequence T) [curg.1], curg.1) e,_->
+           match prev_and_g[e.1]
+             t tuple => if t.0=e.1 then abort e else (e.0 ++ [t.0], t.0)
+             nil => abort e
+         .0
+
 a_star2(LM: mutate,
        T : property.orderable,
        start T,
@@ -263,7 +212,7 @@ a_star2(LM: mutate,
        h T -> N) option (Sequence T)
 =>
 
-  say "################### A*2 ####################"
+  say "################### A*2 v2 ####################"
 
   open_queue := container2.Mutable_Tree_Map LM (N,T) unit .empty
   closed := LM.env.var (container.Set T) (container.ps_set T .empty)
