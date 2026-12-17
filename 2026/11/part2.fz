@@ -47,19 +47,18 @@ dec11 =>
 
   part2 =>
     input.reverse
-         .reduce (Sequence (i64,i64)) ([(2026,2026)]++[]) e,cc->
-           e2a := e.flat_map acc->
-              prev := [cc.0.nur acc.0, cc.0.nur acc.1].sort.as_tuple
-              cc.1.tset prev acc
-            .filter t->(t.0<=t.1)
+         .reduce (Sequence (i64,i64)) [(2026,2026)] e,cc->
+           e.flat_map acc->
+              cc.1.tset [cc.0.nur acc.0, cc.0.nur acc.1].sort.as_tuple acc
+            .filter (||>(<=))
             .sort_by (.0)
-            .foldf (Sequence (i64,i64), option (i64,i64)) (id (Sequence (i64,i64)) [], option (i64,i64) nil) f,t->
-                 match f.1
-                   nil     => (f.0, option t)
-                   p tuple => if t.0-1 <= p.1 then (f.0, option (p.0, max p.1 t.1))
-                                              else (f.0 ++ [p], option t)
-           (e2a.0 ++ e2a.1).force
-         .map (||>a,b->b-a+1)
+            .foldf (Sequence (i64,i64) .empty, option (i64,i64) nil) f,t->
+                match f.1
+                  nil     => (f.0, option t)
+                  p tuple => if t.0-1 <= p.1 then (f.0, option (p.0, max p.1 t.1))
+                                             else (f.0 ++ [p], option t)
+              ||> (++)
+         .map ||>a,b->b-a+1
          .sum
 
   say "$part1:$part2"
