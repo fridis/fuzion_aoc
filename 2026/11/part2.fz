@@ -15,77 +15,28 @@ dec11 =>
 
   Cond ref is
     test(n i64) bool => abstract
-    as_c_true option c_true => nil
-    as_lt option lt => nil
-    as_gt option gt => nil
+    tset(prev, acc (i64,i64)) Sequence (i64,i64) => abstract
   c_true : Cond is
     redef test(acc i64) => true
-    public redef as_string String => ""
-    redef fixed as_c_true option c_true => c_true.this
+    redef tset(prev, acc (i64,i64)) Sequence (i64,i64) => [prev]
   lt(n i64) : Cond is
     redef test(acc i64) => acc < n
-    public redef as_string String => "if < $n"
-    redef fixed as_lt option lt => lt.this
+    redef tset(prev, acc (i64,i64)) =>
+      [(prev.0, min prev.1 n-1), (max acc.0 n, acc.1)].filter t->t.0<=t.1
   gt(n i64) : Cond is
     redef test(acc i64) => acc > n
-    public redef as_string String => "if > $n"
-    redef fixed as_gt option gt => gt.this
+    redef tset(prev, acc (i64,i64)) =>
+      [(max prev.0 n+1, prev.1), (acc.0, min acc.1 n)].filter t->t.0<=t.1
 
   Cmd ref is
     run(acc i64) i64 => abstract
     nur(acc i64) i64 => abstract
-    as_add option Add => nil
-    as_subf option Subf => nil
   Add(n i64) : Cmd is
     redef run(acc i64) i64 => acc+n
     redef nur(acc i64) i64 => acc-n
-    redef fixed as_add option Add => Add.this
-    public redef as_string String => "add $n"
   Subf(n i64) : Cmd is
     redef run(acc i64) i64 => n-acc
     redef nur(acc i64) i64 => n-acc
-    redef fixed as_subf option Subf => Subf.this
-    public redef as_string String => "subf $n"
-
-  part2b =>
-    input.reverse
-         .reduce (Sequence i64, Sequence (i64,i64)) ([2026]++[], [(2026,2026)]++[]) de,cc->
-           d,e := de
-           d2 := d.flat_map acc->
-              prev := cc.0.nur acc
-              cc.1.test prev .as_option prev ++ (!cc.1.test acc).as_option acc
-            .unique
-            .sort
-            .force
-           e2a := e.flat_map acc->
-              prev := [cc.0.nur acc.0, cc.0.nur acc.1].sort
-              if cc.1.as_c_true ?? then [(prev[0], prev[1])]
-              else if cc.1.as_lt ?? then
-                n := cc.1.as_lt! .n
-                r := [(prev[0], min prev[1] n-1), (max acc.0 n, acc.1)].filter t->t.0<=t.1
-                r
-              else if cc.1.as_gt ?? then
-                n := cc.1.as_gt! .n
-                [(max prev[0] n+1, prev[1]), (acc.0, min acc.1 n)].filter t->t.0<=t.1
-              else
-                panic $(cc.dynamic_type)
-            .filter t->(t.0<=t.1)
-            .sort_by (.0)
-            .unique
-            .sort
-            .foldf (Sequence (i64,i64), option (i64,i64)) (id (Sequence (i64,i64)) [], option (i64,i64) nil) f,t->
-                 match f.1
-                   nil     => (f.0, option t)
-                   p tuple => if t.0 <= p.1 then (f.0, option (p.0, max p.1 t.1))
-                                            else (f.0 ++ [p], option t)
-           e2 := (e2a.0 ++ e2a.1).force
-           say "A $(d2.count) $(d2.first)..$(d2.last) after $cc $(d2.as_string ",")"
-           say "B $(e2.count) $(e2.first)..$(e2.last) after $cc $(e2.as_string ",")"
-           e3 := e2.flat_map (r -> r ||> a,b->a..b)
-           m3 := "BB$(e3.count) $(e3.first)..$(e3.last) after $cc $(e3.as_string ",")"
-           say (d2.count=e3.count ? m3 : m3.bold.red)
-           (d2,e2)
-         .1.count
 
   part1 =>
     input.reduce 2026 acc,cc->
@@ -97,47 +48,18 @@ dec11 =>
   part2 =>
     input.reverse
          .reduce (Sequence (i64,i64)) ([(2026,2026)]++[]) e,cc->
-           say "$(e.count) $cc $e"
            e2a := e.flat_map acc->
-              prev := [cc.0.nur acc.0, cc.0.nur acc.1].sort
-              if cc.1.as_c_true ?? then [(prev[0], prev[1])]
-              else if cc.1.as_lt ?? then
-                n := cc.1.as_lt! .n
-                r := [(prev[0], min prev[1] n-1), (max acc.0 n, acc.1)].filter t->t.0<=t.1
-                r
-              else if cc.1.as_gt ?? then
-                n := cc.1.as_gt! .n
-                [(max prev[0] n+1, prev[1]), (acc.0, min acc.1 n)].filter t->t.0<=t.1
-              else
-                panic $(cc.dynamic_type)
+              prev := [cc.0.nur acc.0, cc.0.nur acc.1].sort.as_tuple
+              cc.1.tset prev acc
             .filter t->(t.0<=t.1)
             .sort_by (.0)
-            .unique
-            .sort
             .foldf (Sequence (i64,i64), option (i64,i64)) (id (Sequence (i64,i64)) [], option (i64,i64) nil) f,t->
                  match f.1
                    nil     => (f.0, option t)
                    p tuple => if t.0-1 <= p.1 then (f.0, option (p.0, max p.1 t.1))
                                               else (f.0 ++ [p], option t)
-           e2 := (e2a.0 ++ e2a.1).force
-           e2
-         .map (r -> r ||> a,b->b-a+1)
+           (e2a.0 ++ e2a.1).force
+         .map (||>a,b->b-a+1)
          .sum
-
-  part2a =>
-    input.reverse
-         .reduce (Sequence i64) [2026] e,cc->
-           e2 := e.flat_map acc->
-              prev := cc.0.nur acc
-              cc.1.test prev .as_option prev ++ (!cc.1.test acc).as_option acc
-            .unique
-            .sort
-            .force
-           ranges := e2.reduce (-1E18,0) f,i->
-                         if i=f.0+1 then (i,f.1) else (i,f.1+1)
-                       .1
-           say "$(e2.count) $(e2.first)..$(e2.last) $ranges ranges after $cc $(e2.as_string ",")"
-           e2
-         .count
 
   say "$part1:$part2"
