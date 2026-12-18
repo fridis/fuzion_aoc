@@ -1,0 +1,44 @@
+dec11 =>
+
+  input := io.stdin.read_lines!
+             .map s->
+                t := s.split
+                cond Cond := if      t.count < 7 then c_true
+                             else if t[7] = "<"  then lt t[8].parse_i64!
+                             else if t[7] = ">"  then gt t[8].parse_i64!
+                             else panic "1 $s"
+                cmd Cmd := if      t[3] = "+" then Add t[4].parse_i64!
+                           else if t[3] = "-" then Subf t[2].parse_i64!
+                           else panic "2 $s"
+                (cmd, cond)
+
+
+  Cond ref is
+    test(n i64) bool => abstract
+  c_true : Cond is
+    redef test(acc i64) => true
+  lt(n i64) : Cond is
+    redef test(acc i64) => acc < n
+  gt(n i64) : Cond is
+    redef test(acc i64) => acc > n
+
+  Cmd ref is
+    run(acc i64) i64 => abstract
+    nur(acc i64) i64 => abstract
+  Add(n i64) : Cmd is
+    redef run(acc i64) i64 => acc+n
+    redef nur(acc i64) i64 => acc-n
+  Subf(n i64) : Cmd is
+    redef run(acc i64) i64 => n-acc
+    redef nur(acc i64) i64 => n-acc
+
+  part1 =>
+    input.reduce 2026 acc,cc->
+      if cc.1.test acc
+        cc.0.run acc
+      else
+        acc
+
+  part2 =>
+
+  say "$part1:$part2"
